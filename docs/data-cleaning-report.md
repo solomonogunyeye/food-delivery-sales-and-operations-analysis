@@ -1,0 +1,699 @@
+# Data Cleaning Report
+
+Generated: 2026-12-12T04:03:38.328671
+
+## Cleaning Pipeline Overview
+
+The cleaning pipeline processes raw-redacted data through the following stages:
+
+1. **Reading** - Handle encoding issues, skip malformed lines
+2. **Schema Detection** - Identify file type by path
+3. **Standardization** - Dates, timestamps, monetary values, whitespace
+4. **Type-specific Processing** - Order, payment, delivery, rider, staff, inventory, marketing, external
+5. **Migration-Aware Handling** - Pre/post November 2025 schema differences preserved
+6. **Output** - Write cleaned CSV with consistent schema
+
+## Transformations Applied
+
+### Date/Time Standardization
+- All dates converted to ISO format (YYYY-MM-DD)
+- All timestamps converted to ISO format (YYYY-MM-DD HH:MM:SS)
+- Multiple input formats supported: DD/MM/YYYY, MM/DD/YYYY, ISO, clock times
+- Ambiguous dates preserved as NaT and flagged
+
+### Monetary Standardization
+- All amounts converted to numeric NGN (float)
+- Removed currency symbols (₦, NGN, N), commas, whitespace
+- Preserved negative values
+- Original values preserved in raw-redacted layer
+
+### Status Value Standardization
+- Pre-migration: delivered/completed/cancelled/pending -> completed/cancelled/pending
+- Post-migration: COMPLETED/CANCELLED/PENDING/PROCESSING -> completed/cancelled/pending
+- Payment statuses normalized
+- Delivery outcomes normalized
+
+### Delivery Area Normalization
+- Created delivery_area_normalized column mapping variants to standard zone names
+- 17 zones: UI, Bodija, Ring Road, Iwo Road, Bashorun, Agbowo, Akobo, Oluyole, Apata, Sango, Mokola, Dugbe, Ologuneru, Challenge, Jericho, Eleyele
+
+### Migration Handling (8 November 2025)
+- Pre-migration files: Added service_fee = 0, is_post_migration = False
+- Post-migration files: Renamed customer_ref -> customer_id, fulfillment_status -> delivery_status, is_post_migration = True
+- Order reference format change documented (ORD-000000 -> ORD-YYYY-000000)
+- No historical service fees or kitchen_ids invented for pre-migration data
+
+### Whitespace and Text Cleaning
+- Collapsed multiple whitespace to single space
+- Trimmed leading/trailing whitespace
+- Applied to all string columns
+
+## Files Processed Successfully
+
+- customers/customer_exports/crm_export_2025_06.csv: 2,336 records, 8 columns
+- customers/customer_exports/crm_export_2025_12.csv: 4,915 records, 8 columns
+- customers/customer_exports/crm_export_2026_06.csv: 7,948 records, 8 columns
+- customers/customer_registration_logs/registrations_2025_01.csv: 443 records, 7 columns
+- customers/customer_registration_logs/registrations_2025_02.csv: 329 records, 7 columns
+- customers/customer_registration_logs/registrations_2025_03.csv: 376 records, 7 columns
+- customers/customer_registration_logs/registrations_2025_04.csv: 365 records, 7 columns
+- customers/customer_registration_logs/registrations_2025_05.csv: 428 records, 7 columns
+- customers/customer_registration_logs/registrations_2025_06.csv: 417 records, 7 columns
+- customers/customer_registration_logs/registrations_2025_07.csv: 386 records, 7 columns
+- customers/customer_registration_logs/registrations_2025_08.csv: 459 records, 7 columns
+- customers/customer_registration_logs/registrations_2025_09.csv: 451 records, 7 columns
+- customers/customer_registration_logs/registrations_2025_10.csv: 485 records, 7 columns
+- customers/customer_registration_logs/registrations_2025_11.csv: 411 records, 7 columns
+- customers/customer_registration_logs/registrations_2025_12.csv: 412 records, 7 columns
+- customers/customer_registration_logs/registrations_2026_01.csv: 502 records, 7 columns
+- customers/customer_registration_logs/registrations_2026_02.csv: 411 records, 7 columns
+- customers/customer_registration_logs/registrations_2026_03.csv: 485 records, 7 columns
+- customers/customer_registration_logs/registrations_2026_04.csv: 485 records, 7 columns
+- customers/customer_registration_logs/registrations_2026_05.csv: 599 records, 7 columns
+- customers/customer_registration_logs/registrations_2026_06.csv: 553 records, 7 columns
+- customer_service/reviews/reviews_2025_01.csv: 75 records, 5 columns
+- customer_service/reviews/reviews_2025_02.csv: 60 records, 5 columns
+- customer_service/reviews/reviews_2025_03.csv: 66 records, 5 columns
+- customer_service/reviews/reviews_2025_04.csv: 78 records, 5 columns
+- customer_service/reviews/reviews_2025_05.csv: 100 records, 5 columns
+- customer_service/reviews/reviews_2025_06.csv: 107 records, 5 columns
+- customer_service/reviews/reviews_2025_07.csv: 103 records, 5 columns
+- customer_service/reviews/reviews_2025_08.csv: 126 records, 5 columns
+- customer_service/reviews/reviews_2025_09.csv: 123 records, 5 columns
+- customer_service/reviews/reviews_2025_10.csv: 140 records, 5 columns
+- customer_service/reviews/reviews_2025_11.csv: 136 records, 5 columns
+- customer_service/reviews/reviews_2025_12.csv: 126 records, 5 columns
+- customer_service/reviews/reviews_2026_01.csv: 157 records, 5 columns
+- customer_service/reviews/reviews_2026_02.csv: 151 records, 5 columns
+- customer_service/reviews/reviews_2026_03.csv: 168 records, 5 columns
+- customer_service/reviews/reviews_2026_04.csv: 175 records, 5 columns
+- customer_service/reviews/reviews_2026_05.csv: 201 records, 5 columns
+- customer_service/reviews/reviews_2026_06.csv: 177 records, 5 columns
+- customer_service/reviews/social_mentions_2025_01.csv: 32 records, 5 columns
+- customer_service/reviews/social_mentions_2025_02.csv: 43 records, 5 columns
+- customer_service/reviews/social_mentions_2025_03.csv: 37 records, 5 columns
+- customer_service/reviews/social_mentions_2025_04.csv: 34 records, 5 columns
+- customer_service/reviews/social_mentions_2025_05.csv: 55 records, 5 columns
+- customer_service/reviews/social_mentions_2025_06.csv: 84 records, 5 columns
+- customer_service/reviews/social_mentions_2025_07.csv: 64 records, 5 columns
+- customer_service/reviews/social_mentions_2025_08.csv: 119 records, 5 columns
+- customer_service/reviews/social_mentions_2025_09.csv: 87 records, 5 columns
+- customer_service/reviews/social_mentions_2025_10.csv: 88 records, 5 columns
+- customer_service/reviews/social_mentions_2025_11.csv: 59 records, 5 columns
+- customer_service/reviews/social_mentions_2025_12.csv: 60 records, 5 columns
+- customer_service/reviews/social_mentions_2026_01.csv: 94 records, 5 columns
+- customer_service/reviews/social_mentions_2026_02.csv: 69 records, 5 columns
+- customer_service/reviews/social_mentions_2026_03.csv: 98 records, 5 columns
+- customer_service/reviews/social_mentions_2026_04.csv: 124 records, 5 columns
+- customer_service/reviews/social_mentions_2026_05.csv: 155 records, 5 columns
+- customer_service/reviews/social_mentions_2026_06.csv: 107 records, 5 columns
+- customer_service/support_tickets/tickets_2025_01.csv: 204 records, 12 columns
+- customer_service/support_tickets/tickets_2025_02.csv: 205 records, 12 columns
+- customer_service/support_tickets/tickets_2025_03.csv: 201 records, 12 columns
+- customer_service/support_tickets/tickets_2025_04.csv: 268 records, 12 columns
+- customer_service/support_tickets/tickets_2025_05.csv: 341 records, 12 columns
+- customer_service/support_tickets/tickets_2025_06.csv: 391 records, 12 columns
+- customer_service/support_tickets/tickets_2025_07.csv: 292 records, 12 columns
+- customer_service/support_tickets/tickets_2025_08.csv: 603 records, 12 columns
+- customer_service/support_tickets/tickets_2025_09.csv: 414 records, 12 columns
+- customer_service/support_tickets/tickets_2025_10.csv: 477 records, 12 columns
+- customer_service/support_tickets/tickets_2025_11.csv: 361 records, 12 columns
+- customer_service/support_tickets/tickets_2025_12.csv: 324 records, 12 columns
+- customer_service/support_tickets/tickets_2026_01.csv: 480 records, 12 columns
+- customer_service/support_tickets/tickets_2026_02.csv: 457 records, 12 columns
+- customer_service/support_tickets/tickets_2026_03.csv: 455 records, 12 columns
+- customer_service/support_tickets/tickets_2026_04.csv: 568 records, 12 columns
+- customer_service/support_tickets/tickets_2026_05.csv: 779 records, 12 columns
+- customer_service/support_tickets/tickets_2026_06.csv: 577 records, 12 columns
+- deliveries/delivery_records/delivery_records_2025_01.csv: 1,860 records, 11 columns
+- deliveries/delivery_records/delivery_records_2025_02.csv: 1,931 records, 11 columns
+- deliveries/delivery_records/delivery_records_2025_03.csv: 2,129 records, 11 columns
+- deliveries/delivery_records/delivery_records_2025_04.csv: 2,405 records, 11 columns
+- deliveries/delivery_records/delivery_records_2025_05.csv: 2,845 records, 11 columns
+- deliveries/delivery_records/delivery_records_2025_06.csv: 2,977 records, 11 columns
+- deliveries/delivery_records/delivery_records_2025_07.csv: 2,992 records, 11 columns
+- deliveries/delivery_records/delivery_records_2025_08.csv: 3,920 records, 11 columns
+- deliveries/delivery_records/delivery_records_2025_09.csv: 3,252 records, 11 columns
+- deliveries/delivery_records/delivery_records_2025_10.csv: 4,139 records, 11 columns
+- deliveries/delivery_records/delivery_records_2025_11.csv: 3,725 records, 11 columns
+- deliveries/delivery_records/delivery_records_2025_12.csv: 3,562 records, 11 columns
+- deliveries/delivery_records/delivery_records_2026_01.csv: 4,647 records, 11 columns
+- deliveries/delivery_records/delivery_records_2026_02.csv: 4,142 records, 11 columns
+- deliveries/delivery_records/delivery_records_2026_03.csv: 4,598 records, 11 columns
+- deliveries/delivery_records/delivery_records_2026_04.csv: 4,749 records, 11 columns
+- deliveries/delivery_records/delivery_records_2026_05.csv: 5,815 records, 11 columns
+- deliveries/delivery_records/delivery_records_2026_06.csv: 4,827 records, 11 columns
+- deliveries/dispatch_logs/dispatch_2025_01.csv: 1,860 records, 9 columns
+- deliveries/dispatch_logs/dispatch_2025_02.csv: 1,931 records, 9 columns
+- deliveries/dispatch_logs/dispatch_2025_03.csv: 2,129 records, 9 columns
+- deliveries/dispatch_logs/dispatch_2025_04.csv: 2,405 records, 9 columns
+- deliveries/dispatch_logs/dispatch_2025_05.csv: 2,845 records, 9 columns
+- deliveries/dispatch_logs/dispatch_2025_06.csv: 2,977 records, 9 columns
+- deliveries/dispatch_logs/dispatch_2025_07.csv: 2,992 records, 9 columns
+- deliveries/dispatch_logs/dispatch_2025_08.csv: 3,920 records, 9 columns
+- deliveries/dispatch_logs/dispatch_2025_09.csv: 3,252 records, 9 columns
+- deliveries/dispatch_logs/dispatch_2025_10.csv: 4,139 records, 9 columns
+- deliveries/dispatch_logs/dispatch_2025_11.csv: 3,725 records, 9 columns
+- deliveries/dispatch_logs/dispatch_2025_12.csv: 3,562 records, 9 columns
+- deliveries/dispatch_logs/dispatch_2026_01.csv: 4,647 records, 9 columns
+- deliveries/dispatch_logs/dispatch_2026_02.csv: 4,142 records, 9 columns
+- deliveries/dispatch_logs/dispatch_2026_03.csv: 4,598 records, 9 columns
+- deliveries/dispatch_logs/dispatch_2026_04.csv: 4,749 records, 9 columns
+- deliveries/dispatch_logs/dispatch_2026_05.csv: 5,815 records, 9 columns
+- deliveries/dispatch_logs/dispatch_2026_06.csv: 4,827 records, 9 columns
+- external/fuel_prices/pms_price_oyo.csv: 18 records, 3 columns
+- external/public_holidays/nigeria_public_holidays.csv: 24 records, 2 columns
+- external/weather/ibadan_daily_weather.csv: 546 records, 5 columns
+- finance/expenses/expenses_2025_01.csv: 12 records, 8 columns
+- finance/expenses/expenses_2025_02.csv: 12 records, 8 columns
+- finance/expenses/expenses_2025_03.csv: 6 records, 8 columns
+- finance/expenses/expenses_2025_04.csv: 6 records, 8 columns
+- finance/expenses/expenses_2025_05.csv: 12 records, 8 columns
+- finance/expenses/expenses_2025_06.csv: 12 records, 8 columns
+- finance/expenses/expenses_2025_07.csv: 12 records, 8 columns
+- finance/expenses/expenses_2025_08.csv: 12 records, 8 columns
+- finance/expenses/expenses_2025_09.csv: 5 records, 8 columns
+- finance/expenses/expenses_2025_10.csv: 13 records, 8 columns
+- finance/expenses/expenses_2025_11.csv: 5 records, 8 columns
+- finance/expenses/expenses_2025_12.csv: 13 records, 8 columns
+- finance/expenses/expenses_2026_01.csv: 6 records, 8 columns
+- finance/expenses/expenses_2026_02.csv: 6 records, 8 columns
+- finance/expenses/expenses_2026_03.csv: 13 records, 8 columns
+- finance/expenses/expenses_2026_04.csv: 9 records, 8 columns
+- finance/expenses/expenses_2026_05.csv: 13 records, 8 columns
+- finance/expenses/expenses_2026_06.csv: 8 records, 8 columns
+- finance/invoices/supplier_payables_2025_01.csv: 9 records, 8 columns
+- finance/invoices/supplier_payables_2025_02.csv: 2 records, 8 columns
+- finance/invoices/supplier_payables_2025_03.csv: 5 records, 8 columns
+- finance/invoices/supplier_payables_2025_04.csv: 5 records, 8 columns
+- finance/invoices/supplier_payables_2025_05.csv: 6 records, 8 columns
+- finance/invoices/supplier_payables_2025_06.csv: 4 records, 8 columns
+- finance/invoices/supplier_payables_2025_07.csv: 5 records, 8 columns
+- finance/invoices/supplier_payables_2025_08.csv: 15 records, 8 columns
+- finance/invoices/supplier_payables_2025_09.csv: 20 records, 8 columns
+- finance/invoices/supplier_payables_2025_10.csv: 7 records, 8 columns
+- finance/invoices/supplier_payables_2025_11.csv: 8 records, 8 columns
+- finance/invoices/supplier_payables_2025_12.csv: 9 records, 8 columns
+- finance/invoices/supplier_payables_2026_01.csv: 13 records, 8 columns
+- finance/invoices/supplier_payables_2026_02.csv: 9 records, 8 columns
+- finance/invoices/supplier_payables_2026_03.csv: 18 records, 8 columns
+- finance/invoices/supplier_payables_2026_04.csv: 8 records, 8 columns
+- finance/invoices/supplier_payables_2026_05.csv: 11 records, 8 columns
+- finance/invoices/supplier_payables_2026_06.csv: 6 records, 8 columns
+- finance/salary_payments/payroll_2025_01.csv: 30 records, 9 columns
+- finance/salary_payments/payroll_2025_02.csv: 39 records, 9 columns
+- finance/salary_payments/payroll_2025_03.csv: 44 records, 9 columns
+- finance/salary_payments/payroll_2025_04.csv: 50 records, 9 columns
+- finance/salary_payments/payroll_2025_05.csv: 49 records, 9 columns
+- finance/salary_payments/payroll_2025_06.csv: 52 records, 9 columns
+- finance/salary_payments/payroll_2025_07.csv: 51 records, 9 columns
+- finance/salary_payments/payroll_2025_08.csv: 51 records, 9 columns
+- finance/salary_payments/payroll_2025_09.csv: 52 records, 9 columns
+- finance/salary_payments/payroll_2025_10.csv: 51 records, 9 columns
+- finance/salary_payments/payroll_2025_11.csv: 51 records, 9 columns
+- finance/salary_payments/payroll_2025_12.csv: 51 records, 9 columns
+- finance/salary_payments/payroll_2026_01.csv: 50 records, 9 columns
+- finance/salary_payments/payroll_2026_02.csv: 49 records, 9 columns
+- finance/salary_payments/payroll_2026_03.csv: 48 records, 9 columns
+- finance/salary_payments/payroll_2026_04.csv: 47 records, 9 columns
+- finance/salary_payments/payroll_2026_05.csv: 44 records, 9 columns
+- finance/salary_payments/payroll_2026_06.csv: 43 records, 9 columns
+- inventory/stock_counts/stock_count_2025_01.csv: 72 records, 7 columns
+- inventory/stock_counts/stock_count_2025_02.csv: 72 records, 7 columns
+- inventory/stock_counts/stock_count_2025_03.csv: 90 records, 7 columns
+- inventory/stock_counts/stock_count_2025_04.csv: 72 records, 7 columns
+- inventory/stock_counts/stock_count_2025_05.csv: 72 records, 7 columns
+- inventory/stock_counts/stock_count_2025_06.csv: 90 records, 7 columns
+- inventory/stock_counts/stock_count_2025_07.csv: 72 records, 7 columns
+- inventory/stock_counts/stock_count_2025_08.csv: 90 records, 7 columns
+- inventory/stock_counts/stock_count_2025_09.csv: 108 records, 7 columns
+- inventory/stock_counts/stock_count_2025_10.csv: 144 records, 7 columns
+- inventory/stock_counts/stock_count_2025_11.csv: 180 records, 7 columns
+- inventory/stock_counts/stock_count_2025_12.csv: 144 records, 7 columns
+- inventory/stock_counts/stock_count_2026_01.csv: 144 records, 7 columns
+- inventory/stock_counts/stock_count_2026_02.csv: 144 records, 7 columns
+- inventory/stock_counts/stock_count_2026_03.csv: 180 records, 7 columns
+- inventory/stock_counts/stock_count_2026_04.csv: 144 records, 7 columns
+- inventory/stock_counts/stock_count_2026_05.csv: 180 records, 7 columns
+- inventory/stock_counts/stock_count_2026_06.csv: 144 records, 7 columns
+- inventory/stock_movements/stock_movements_2025_01.csv: 85 records, 8 columns
+- inventory/stock_movements/stock_movements_2025_02.csv: 80 records, 8 columns
+- inventory/stock_movements/stock_movements_2025_03.csv: 91 records, 8 columns
+- inventory/stock_movements/stock_movements_2025_04.csv: 104 records, 8 columns
+- inventory/stock_movements/stock_movements_2025_05.csv: 100 records, 8 columns
+- inventory/stock_movements/stock_movements_2025_06.csv: 96 records, 8 columns
+- inventory/stock_movements/stock_movements_2025_07.csv: 103 records, 8 columns
+- inventory/stock_movements/stock_movements_2025_08.csv: 112 records, 8 columns
+- inventory/stock_movements/stock_movements_2025_09.csv: 253 records, 8 columns
+- inventory/stock_movements/stock_movements_2025_10.csv: 160 records, 8 columns
+- inventory/stock_movements/stock_movements_2025_11.csv: 167 records, 8 columns
+- inventory/stock_movements/stock_movements_2025_12.csv: 154 records, 8 columns
+- inventory/stock_movements/stock_movements_2026_01.csv: 168 records, 8 columns
+- inventory/stock_movements/stock_movements_2026_02.csv: 151 records, 8 columns
+- inventory/stock_movements/stock_movements_2026_03.csv: 178 records, 8 columns
+- inventory/stock_movements/stock_movements_2026_04.csv: 163 records, 8 columns
+- inventory/stock_movements/stock_movements_2026_05.csv: 202 records, 8 columns
+- inventory/stock_movements/stock_movements_2026_06.csv: 164 records, 8 columns
+- inventory/waste_records/waste_2025_01.csv: 32 records, 7 columns
+- inventory/waste_records/waste_2025_02.csv: 31 records, 7 columns
+- inventory/waste_records/waste_2025_03.csv: 31 records, 7 columns
+- inventory/waste_records/waste_2025_04.csv: 35 records, 7 columns
+- inventory/waste_records/waste_2025_05.csv: 33 records, 7 columns
+- inventory/waste_records/waste_2025_06.csv: 22 records, 7 columns
+- inventory/waste_records/waste_2025_07.csv: 31 records, 7 columns
+- inventory/waste_records/waste_2025_08.csv: 37 records, 7 columns
+- inventory/waste_records/waste_2025_09.csv: 46 records, 7 columns
+- inventory/waste_records/waste_2025_10.csv: 67 records, 7 columns
+- inventory/waste_records/waste_2025_11.csv: 64 records, 7 columns
+- inventory/waste_records/waste_2025_12.csv: 71 records, 7 columns
+- inventory/waste_records/waste_2026_01.csv: 74 records, 7 columns
+- inventory/waste_records/waste_2026_02.csv: 70 records, 7 columns
+- inventory/waste_records/waste_2026_03.csv: 82 records, 7 columns
+- inventory/waste_records/waste_2026_04.csv: 66 records, 7 columns
+- inventory/waste_records/waste_2026_05.csv: 58 records, 7 columns
+- inventory/waste_records/waste_2026_06.csv: 71 records, 7 columns
+- kitchens/kitchen_logs/kitchen_register.csv: 2 records, 6 columns
+- kitchens/preparation_logs/prep_log_2025_01.csv: 1,860 records, 7 columns
+- kitchens/preparation_logs/prep_log_2025_02.csv: 1,931 records, 7 columns
+- kitchens/preparation_logs/prep_log_2025_03.csv: 2,129 records, 7 columns
+- kitchens/preparation_logs/prep_log_2025_04.csv: 2,405 records, 7 columns
+- kitchens/preparation_logs/prep_log_2025_05.csv: 2,845 records, 7 columns
+- kitchens/preparation_logs/prep_log_2025_06.csv: 2,977 records, 7 columns
+- kitchens/preparation_logs/prep_log_2025_07.csv: 2,992 records, 7 columns
+- kitchens/preparation_logs/prep_log_2025_08.csv: 3,920 records, 7 columns
+- kitchens/preparation_logs/prep_log_2025_09.csv: 3,252 records, 7 columns
+- kitchens/preparation_logs/prep_log_2025_10.csv: 4,139 records, 7 columns
+- kitchens/preparation_logs/prep_log_2025_11.csv: 3,725 records, 7 columns
+- kitchens/preparation_logs/prep_log_2025_12.csv: 3,562 records, 7 columns
+- kitchens/preparation_logs/prep_log_2026_01.csv: 4,647 records, 7 columns
+- kitchens/preparation_logs/prep_log_2026_02.csv: 4,142 records, 7 columns
+- kitchens/preparation_logs/prep_log_2026_03.csv: 4,598 records, 7 columns
+- kitchens/preparation_logs/prep_log_2026_04.csv: 4,749 records, 7 columns
+- kitchens/preparation_logs/prep_log_2026_05.csv: 5,815 records, 7 columns
+- kitchens/preparation_logs/prep_log_2026_06.csv: 4,827 records, 7 columns
+- logistics/fuel_records/fuel_claims_2025_01.csv: 167 records, 7 columns
+- logistics/fuel_records/fuel_claims_2025_02.csv: 162 records, 7 columns
+- logistics/fuel_records/fuel_claims_2025_03.csv: 211 records, 7 columns
+- logistics/fuel_records/fuel_claims_2025_04.csv: 224 records, 7 columns
+- logistics/fuel_records/fuel_claims_2025_05.csv: 220 records, 7 columns
+- logistics/fuel_records/fuel_claims_2025_06.csv: 253 records, 7 columns
+- logistics/fuel_records/fuel_claims_2025_07.csv: 290 records, 7 columns
+- logistics/fuel_records/fuel_claims_2025_08.csv: 295 records, 7 columns
+- logistics/fuel_records/fuel_claims_2025_09.csv: 253 records, 7 columns
+- logistics/fuel_records/fuel_claims_2025_10.csv: 337 records, 7 columns
+- logistics/fuel_records/fuel_claims_2025_11.csv: 344 records, 7 columns
+- logistics/fuel_records/fuel_claims_2025_12.csv: 327 records, 7 columns
+- logistics/fuel_records/fuel_claims_2026_01.csv: 386 records, 7 columns
+- logistics/fuel_records/fuel_claims_2026_02.csv: 341 records, 7 columns
+- logistics/fuel_records/fuel_claims_2026_03.csv: 378 records, 7 columns
+- logistics/fuel_records/fuel_claims_2026_04.csv: 369 records, 7 columns
+- logistics/fuel_records/fuel_claims_2026_05.csv: 411 records, 7 columns
+- logistics/fuel_records/fuel_claims_2026_06.csv: 400 records, 7 columns
+- logistics/gps_logs/gps_pings_2025_01.csv: 15,168 records, 7 columns
+- logistics/gps_logs/gps_pings_2025_02.csv: 16,158 records, 7 columns
+- logistics/gps_logs/gps_pings_2025_03.csv: 19,075 records, 7 columns
+- logistics/gps_logs/gps_pings_2025_04.csv: 21,219 records, 7 columns
+- logistics/gps_logs/gps_pings_2025_05.csv: 26,938 records, 7 columns
+- logistics/gps_logs/gps_pings_2025_06.csv: 31,135 records, 7 columns
+- logistics/gps_logs/gps_pings_2025_07.csv: 24,924 records, 7 columns
+- logistics/gps_logs/gps_pings_2025_08.csv: 39,749 records, 7 columns
+- logistics/gps_logs/gps_pings_2025_09.csv: 26,549 records, 7 columns
+- logistics/gps_logs/gps_pings_2025_10.csv: 30,097 records, 7 columns
+- logistics/gps_logs/gps_pings_2025_11.csv: 21,476 records, 7 columns
+- logistics/gps_logs/gps_pings_2025_12.csv: 20,539 records, 7 columns
+- logistics/gps_logs/gps_pings_2026_01.csv: 28,167 records, 7 columns
+- logistics/gps_logs/gps_pings_2026_02.csv: 24,622 records, 7 columns
+- logistics/gps_logs/gps_pings_2026_03.csv: 27,793 records, 7 columns
+- logistics/gps_logs/gps_pings_2026_04.csv: 30,842 records, 7 columns
+- logistics/gps_logs/gps_pings_2026_05.csv: 39,628 records, 7 columns
+- logistics/gps_logs/gps_pings_2026_06.csv: 30,253 records, 7 columns
+- logistics/maintenance/maintenance_log_2025_01.csv: 1 records, 7 columns
+- logistics/maintenance/maintenance_log_2025_02.csv: 5 records, 7 columns
+- logistics/maintenance/maintenance_log_2025_03.csv: 4 records, 7 columns
+- logistics/maintenance/maintenance_log_2025_04.csv: 5 records, 7 columns
+- logistics/maintenance/maintenance_log_2025_05.csv: 1 records, 7 columns
+- logistics/maintenance/maintenance_log_2025_06.csv: 3 records, 7 columns
+- logistics/maintenance/maintenance_log_2025_07.csv: 4 records, 7 columns
+- logistics/maintenance/maintenance_log_2025_08.csv: 1 records, 7 columns
+- logistics/maintenance/maintenance_log_2025_09.csv: 5 records, 7 columns
+- logistics/maintenance/maintenance_log_2025_10.csv: 5 records, 7 columns
+- logistics/maintenance/maintenance_log_2025_11.csv: 4 records, 7 columns
+- logistics/maintenance/maintenance_log_2025_12.csv: 2 records, 7 columns
+- logistics/maintenance/maintenance_log_2026_01.csv: 3 records, 7 columns
+- logistics/maintenance/maintenance_log_2026_02.csv: 4 records, 7 columns
+- logistics/maintenance/maintenance_log_2026_03.csv: 5 records, 7 columns
+- logistics/maintenance/maintenance_log_2026_04.csv: 3 records, 7 columns
+- logistics/maintenance/maintenance_log_2026_05.csv: 4 records, 7 columns
+- logistics/maintenance/maintenance_log_2026_06.csv: 4 records, 7 columns
+- logistics/route_logs/route_log_2025_01.csv: 1,860 records, 9 columns
+- logistics/route_logs/route_log_2025_02.csv: 1,931 records, 9 columns
+- logistics/route_logs/route_log_2025_03.csv: 2,129 records, 9 columns
+- logistics/route_logs/route_log_2025_04.csv: 2,405 records, 9 columns
+- logistics/route_logs/route_log_2025_05.csv: 2,845 records, 9 columns
+- logistics/route_logs/route_log_2025_06.csv: 2,977 records, 9 columns
+- logistics/route_logs/route_log_2025_07.csv: 2,992 records, 9 columns
+- logistics/route_logs/route_log_2025_08.csv: 3,920 records, 9 columns
+- logistics/route_logs/route_log_2025_09.csv: 3,252 records, 9 columns
+- logistics/route_logs/route_log_2025_10.csv: 4,139 records, 9 columns
+- logistics/route_logs/route_log_2025_11.csv: 3,725 records, 9 columns
+- logistics/route_logs/route_log_2025_12.csv: 3,562 records, 9 columns
+- logistics/route_logs/route_log_2026_01.csv: 4,647 records, 9 columns
+- logistics/route_logs/route_log_2026_02.csv: 4,142 records, 9 columns
+- logistics/route_logs/route_log_2026_03.csv: 4,598 records, 9 columns
+- logistics/route_logs/route_log_2026_04.csv: 4,749 records, 9 columns
+- logistics/route_logs/route_log_2026_05.csv: 5,815 records, 9 columns
+- logistics/route_logs/route_log_2026_06.csv: 4,827 records, 9 columns
+- marketing/advertising_exports/google_ads_2025_01.csv: 0 records, 6 columns
+- marketing/advertising_exports/google_ads_2025_02.csv: 0 records, 6 columns
+- marketing/advertising_exports/google_ads_2025_03.csv: 0 records, 6 columns
+- marketing/advertising_exports/google_ads_2025_04.csv: 0 records, 6 columns
+- marketing/advertising_exports/google_ads_2025_05.csv: 18 records, 6 columns
+- marketing/advertising_exports/google_ads_2025_06.csv: 0 records, 6 columns
+- marketing/advertising_exports/google_ads_2025_07.csv: 0 records, 6 columns
+- marketing/advertising_exports/google_ads_2025_08.csv: 24 records, 6 columns
+- marketing/advertising_exports/google_ads_2025_09.csv: 0 records, 6 columns
+- marketing/advertising_exports/google_ads_2025_10.csv: 15 records, 6 columns
+- marketing/advertising_exports/google_ads_2025_11.csv: 0 records, 6 columns
+- marketing/advertising_exports/google_ads_2025_12.csv: 0 records, 6 columns
+- marketing/advertising_exports/google_ads_2026_01.csv: 0 records, 6 columns
+- marketing/advertising_exports/google_ads_2026_02.csv: 0 records, 6 columns
+- marketing/advertising_exports/google_ads_2026_03.csv: 0 records, 6 columns
+- marketing/advertising_exports/google_ads_2026_04.csv: 0 records, 6 columns
+- marketing/advertising_exports/google_ads_2026_05.csv: 0 records, 6 columns
+- marketing/advertising_exports/google_ads_2026_06.csv: 0 records, 6 columns
+- marketing/advertising_exports/meta_ads_export_2025_01.csv: 1 records, 8 columns
+- marketing/advertising_exports/meta_ads_export_2025_02.csv: 2 records, 8 columns
+- marketing/advertising_exports/meta_ads_export_2025_03.csv: 2 records, 8 columns
+- marketing/advertising_exports/meta_ads_export_2025_04.csv: 2 records, 8 columns
+- marketing/advertising_exports/meta_ads_export_2025_05.csv: 0 records, 8 columns
+- marketing/advertising_exports/meta_ads_export_2025_06.csv: 0 records, 8 columns
+- marketing/advertising_exports/meta_ads_export_2025_07.csv: 2 records, 8 columns
+- marketing/advertising_exports/meta_ads_export_2025_08.csv: 0 records, 8 columns
+- marketing/advertising_exports/meta_ads_export_2025_09.csv: 2 records, 8 columns
+- marketing/advertising_exports/meta_ads_export_2025_10.csv: 0 records, 8 columns
+- marketing/advertising_exports/meta_ads_export_2025_11.csv: 0 records, 8 columns
+- marketing/advertising_exports/meta_ads_export_2025_12.csv: 1 records, 8 columns
+- marketing/advertising_exports/meta_ads_export_2026_01.csv: 1 records, 8 columns
+- marketing/advertising_exports/meta_ads_export_2026_02.csv: 0 records, 8 columns
+- marketing/advertising_exports/meta_ads_export_2026_03.csv: 2 records, 8 columns
+- marketing/advertising_exports/meta_ads_export_2026_04.csv: 1 records, 8 columns
+- marketing/advertising_exports/meta_ads_export_2026_05.csv: 1 records, 8 columns
+- marketing/advertising_exports/meta_ads_export_2026_06.csv: 0 records, 8 columns
+- marketing/campaigns/campaign_master.csv: 38 records, 10 columns
+- marketing/promotion_records/promo_redemptions_2025_01.csv: 975 records, 6 columns
+- marketing/promotion_records/promo_redemptions_2025_02.csv: 464 records, 6 columns
+- marketing/promotion_records/promo_redemptions_2025_03.csv: 1,194 records, 6 columns
+- marketing/promotion_records/promo_redemptions_2025_04.csv: 432 records, 6 columns
+- marketing/promotion_records/promo_redemptions_2025_05.csv: 1,029 records, 6 columns
+- marketing/promotion_records/promo_redemptions_2025_06.csv: 981 records, 6 columns
+- marketing/promotion_records/promo_redemptions_2025_07.csv: 1,062 records, 6 columns
+- marketing/promotion_records/promo_redemptions_2025_08.csv: 2,574 records, 6 columns
+- marketing/promotion_records/promo_redemptions_2025_09.csv: 2,098 records, 6 columns
+- marketing/promotion_records/promo_redemptions_2025_10.csv: 2,061 records, 6 columns
+- marketing/promotion_records/promo_redemptions_2025_11.csv: 1,538 records, 6 columns
+- marketing/promotion_records/promo_redemptions_2025_12.csv: 1,682 records, 6 columns
+- marketing/promotion_records/promo_redemptions_2026_01.csv: 2,866 records, 6 columns
+- marketing/promotion_records/promo_redemptions_2026_02.csv: 1,290 records, 6 columns
+- marketing/promotion_records/promo_redemptions_2026_03.csv: 2,019 records, 6 columns
+- marketing/promotion_records/promo_redemptions_2026_04.csv: 2,137 records, 6 columns
+- marketing/promotion_records/promo_redemptions_2026_05.csv: 3,534 records, 6 columns
+- marketing/promotion_records/promo_redemptions_2026_06.csv: 2,780 records, 6 columns
+- menu/menu_price_history.csv: 262 records, 5 columns
+- menu/recipe_sheet_kitchen_copy.csv: 250 records, 6 columns
+- metadata/delivery_zones.csv: 17 records, 4 columns
+- metadata/source_registry.csv: 28 records, 7 columns
+- orders/abandoned_carts/abandoned_carts_2025_01.csv: 98 records, 7 columns
+- orders/abandoned_carts/abandoned_carts_2025_02.csv: 73 records, 7 columns
+- orders/abandoned_carts/abandoned_carts_2025_03.csv: 108 records, 7 columns
+- orders/abandoned_carts/abandoned_carts_2025_04.csv: 153 records, 7 columns
+- orders/abandoned_carts/abandoned_carts_2025_05.csv: 141 records, 7 columns
+- orders/abandoned_carts/abandoned_carts_2025_06.csv: 178 records, 7 columns
+- orders/abandoned_carts/abandoned_carts_2025_07.csv: 209 records, 7 columns
+- orders/abandoned_carts/abandoned_carts_2025_08.csv: 225 records, 7 columns
+- orders/abandoned_carts/abandoned_carts_2025_09.csv: 231 records, 7 columns
+- orders/abandoned_carts/abandoned_carts_2025_10.csv: 279 records, 7 columns
+- orders/abandoned_carts/abandoned_carts_2025_11.csv: 250 records, 7 columns
+- orders/abandoned_carts/abandoned_carts_2025_12.csv: 249 records, 7 columns
+- orders/abandoned_carts/abandoned_carts_2026_01.csv: 302 records, 7 columns
+- orders/abandoned_carts/abandoned_carts_2026_02.csv: 268 records, 7 columns
+- orders/abandoned_carts/abandoned_carts_2026_03.csv: 332 records, 7 columns
+- orders/abandoned_carts/abandoned_carts_2026_04.csv: 286 records, 7 columns
+- orders/abandoned_carts/abandoned_carts_2026_05.csv: 373 records, 7 columns
+- orders/abandoned_carts/abandoned_carts_2026_06.csv: 312 records, 7 columns
+- orders/website_orders/web_orders_2025_01.csv: 1,078 records, 17 columns
+- orders/website_orders/web_orders_2025_02.csv: 1,189 records, 17 columns
+- orders/website_orders/web_orders_2025_03.csv: 1,332 records, 17 columns
+- orders/website_orders/web_orders_2025_03_final.csv: 1,332 records, 17 columns
+- orders/website_orders/web_orders_2025_04.csv: 1,469 records, 17 columns
+- orders/website_orders/web_orders_2025_05.csv: 1,819 records, 17 columns
+- orders/website_orders/web_orders_2025_06.csv: 1,848 records, 17 columns
+- orders/website_orders/web_orders_2025_07.csv: 1,900 records, 17 columns
+- orders/website_orders/web_orders_2025_08.csv: 2,452 records, 17 columns
+- orders/website_orders/web_orders_2025_09.csv: 2,033 records, 17 columns
+- orders/website_orders/web_orders_2025_09_final.csv: 2,033 records, 17 columns
+- orders/website_orders/web_orders_2025_10.csv: 2,628 records, 17 columns
+- orders/website_orders/web_orders_2025_11.csv: 525 records, 17 columns
+- orders/website_orders/web_orders_2025_12.csv: 2,217 records, 18 columns
+- orders/website_orders/web_orders_2026_01.csv: 2,849 records, 18 columns
+- orders/website_orders/web_orders_2026_02.csv: 2,602 records, 18 columns
+- orders/website_orders/web_orders_2026_03.csv: 2,905 records, 18 columns
+- orders/website_orders/web_orders_2026_03_final.csv: 2,905 records, 18 columns
+- orders/website_orders/web_orders_2026_04.csv: 2,927 records, 18 columns
+- orders/website_orders/web_orders_2026_05.csv: 3,674 records, 18 columns
+- orders/website_orders/web_orders_2026_06.csv: 2,990 records, 18 columns
+- order_items/order_item_exports/order_items_2025_01.csv: 3,595 records, 8 columns
+- order_items/order_item_exports/order_items_2025_02.csv: 3,981 records, 8 columns
+- order_items/order_item_exports/order_items_2025_03.csv: 4,014 records, 8 columns
+- order_items/order_item_exports/order_items_2025_04.csv: 4,636 records, 8 columns
+- order_items/order_item_exports/order_items_2025_05.csv: 5,407 records, 8 columns
+- order_items/order_item_exports/order_items_2025_06.csv: 6,073 records, 8 columns
+- order_items/order_item_exports/order_items_2025_07.csv: 5,790 records, 8 columns
+- order_items/order_item_exports/order_items_2025_08.csv: 7,430 records, 8 columns
+- order_items/order_item_exports/order_items_2025_09.csv: 5,985 records, 8 columns
+- order_items/order_item_exports/order_items_2025_10.csv: 7,917 records, 8 columns
+- order_items/order_item_exports/order_items_2025_11.csv: 7,102 records, 8 columns
+- order_items/order_item_exports/order_items_2025_12.csv: 6,436 records, 8 columns
+- order_items/order_item_exports/order_items_2026_01.csv: 9,020 records, 8 columns
+- order_items/order_item_exports/order_items_2026_02.csv: 7,725 records, 8 columns
+- order_items/order_item_exports/order_items_2026_03.csv: 8,254 records, 8 columns
+- order_items/order_item_exports/order_items_2026_04.csv: 8,579 records, 8 columns
+- order_items/order_item_exports/order_items_2026_05.csv: 10,504 records, 8 columns
+- order_items/order_item_exports/order_items_2026_06.csv: 8,445 records, 8 columns
+- payments/paystack_records/paystack_transactions_2025_01.csv: 664 records, 10 columns
+- payments/paystack_records/paystack_transactions_2025_02.csv: 801 records, 10 columns
+- payments/paystack_records/paystack_transactions_2025_03.csv: 863 records, 10 columns
+- payments/paystack_records/paystack_transactions_2025_04.csv: 1,030 records, 10 columns
+- payments/paystack_records/paystack_transactions_2025_05.csv: 1,289 records, 10 columns
+- payments/paystack_records/paystack_transactions_2025_06.csv: 1,275 records, 10 columns
+- payments/paystack_records/paystack_transactions_2025_07.csv: 1,303 records, 10 columns
+- payments/paystack_records/paystack_transactions_2025_08.csv: 1,627 records, 10 columns
+- payments/paystack_records/paystack_transactions_2025_09.csv: 1,448 records, 10 columns
+- payments/paystack_records/paystack_transactions_2025_10.csv: 1,778 records, 10 columns
+- payments/paystack_records/paystack_transactions_2025_11.csv: 1,618 records, 10 columns
+- payments/paystack_records/paystack_transactions_2025_12.csv: 1,518 records, 10 columns
+- payments/paystack_records/paystack_transactions_2026_01.csv: 2,044 records, 10 columns
+- payments/paystack_records/paystack_transactions_2026_02.csv: 1,804 records, 10 columns
+- payments/paystack_records/paystack_transactions_2026_03.csv: 1,978 records, 10 columns
+- payments/paystack_records/paystack_transactions_2026_04.csv: 2,136 records, 10 columns
+- payments/paystack_records/paystack_transactions_2026_05.csv: 2,475 records, 10 columns
+- payments/paystack_records/paystack_transactions_2026_06.csv: 2,074 records, 10 columns
+- payments/pos_records/moniepoint_pos_2025_01.csv: 65 records, 6 columns
+- payments/pos_records/moniepoint_pos_2025_02.csv: 66 records, 6 columns
+- payments/pos_records/moniepoint_pos_2025_03.csv: 52 records, 6 columns
+- payments/pos_records/moniepoint_pos_2025_04.csv: 93 records, 6 columns
+- payments/pos_records/moniepoint_pos_2025_05.csv: 76 records, 6 columns
+- payments/pos_records/moniepoint_pos_2025_06.csv: 112 records, 6 columns
+- payments/pos_records/moniepoint_pos_2025_07.csv: 99 records, 6 columns
+- payments/pos_records/moniepoint_pos_2025_08.csv: 115 records, 6 columns
+- payments/pos_records/moniepoint_pos_2025_09.csv: 126 records, 6 columns
+- payments/pos_records/moniepoint_pos_2025_10.csv: 148 records, 6 columns
+- payments/pos_records/moniepoint_pos_2025_11.csv: 111 records, 6 columns
+- payments/pos_records/moniepoint_pos_2025_12.csv: 136 records, 6 columns
+- payments/pos_records/moniepoint_pos_2026_01.csv: 159 records, 6 columns
+- payments/pos_records/moniepoint_pos_2026_02.csv: 137 records, 6 columns
+- payments/pos_records/moniepoint_pos_2026_03.csv: 155 records, 6 columns
+- payments/pos_records/moniepoint_pos_2026_04.csv: 180 records, 6 columns
+- payments/pos_records/moniepoint_pos_2026_05.csv: 195 records, 6 columns
+- payments/pos_records/moniepoint_pos_2026_06.csv: 165 records, 6 columns
+- payments/transfer_records/cash_collection_2025_01.csv: 120 records, 7 columns
+- payments/transfer_records/cash_collection_2025_02.csv: 121 records, 7 columns
+- payments/transfer_records/cash_collection_2025_03.csv: 120 records, 7 columns
+- payments/transfer_records/cash_collection_2025_04.csv: 159 records, 7 columns
+- payments/transfer_records/cash_collection_2025_05.csv: 225 records, 7 columns
+- payments/transfer_records/cash_collection_2025_06.csv: 231 records, 7 columns
+- payments/transfer_records/cash_collection_2025_07.csv: 232 records, 7 columns
+- payments/transfer_records/cash_collection_2025_08.csv: 278 records, 7 columns
+- payments/transfer_records/cash_collection_2025_09.csv: 222 records, 7 columns
+- payments/transfer_records/cash_collection_2025_10.csv: 329 records, 7 columns
+- payments/transfer_records/cash_collection_2025_11.csv: 293 records, 7 columns
+- payments/transfer_records/cash_collection_2025_12.csv: 290 records, 7 columns
+- payments/transfer_records/cash_collection_2026_01.csv: 379 records, 7 columns
+- payments/transfer_records/cash_collection_2026_02.csv: 339 records, 7 columns
+- payments/transfer_records/cash_collection_2026_03.csv: 363 records, 7 columns
+- payments/transfer_records/cash_collection_2026_04.csv: 369 records, 7 columns
+- payments/transfer_records/cash_collection_2026_05.csv: 445 records, 7 columns
+- payments/transfer_records/cash_collection_2026_06.csv: 381 records, 7 columns
+- procurement/purchase_records/purchase_orders_2025_01.csv: 43 records, 12 columns
+- procurement/purchase_records/purchase_orders_2025_02.csv: 36 records, 12 columns
+- procurement/purchase_records/purchase_orders_2025_03.csv: 48 records, 12 columns
+- procurement/purchase_records/purchase_orders_2025_04.csv: 59 records, 12 columns
+- procurement/purchase_records/purchase_orders_2025_05.csv: 55 records, 12 columns
+- procurement/purchase_records/purchase_orders_2025_06.csv: 55 records, 12 columns
+- procurement/purchase_records/purchase_orders_2025_07.csv: 59 records, 12 columns
+- procurement/purchase_records/purchase_orders_2025_08.csv: 68 records, 12 columns
+- procurement/purchase_records/purchase_orders_2025_09.csv: 161 records, 12 columns
+- procurement/purchase_records/purchase_orders_2025_10.csv: 76 records, 12 columns
+- procurement/purchase_records/purchase_orders_2025_11.csv: 78 records, 12 columns
+- procurement/purchase_records/purchase_orders_2025_12.csv: 63 records, 12 columns
+- procurement/purchase_records/purchase_orders_2026_01.csv: 82 records, 12 columns
+- procurement/purchase_records/purchase_orders_2026_02.csv: 63 records, 12 columns
+- procurement/purchase_records/purchase_orders_2026_03.csv: 90 records, 12 columns
+- procurement/purchase_records/purchase_orders_2026_04.csv: 77 records, 12 columns
+- procurement/purchase_records/purchase_orders_2026_05.csv: 114 records, 12 columns
+- procurement/purchase_records/purchase_orders_2026_06.csv: 74 records, 12 columns
+- procurement/purchase_records/supplier_directory.csv: 22 records, 5 columns
+- refunds/refund_records/refund_ledger_2025_01.csv: 127 records, 10 columns
+- refunds/refund_records/refund_ledger_2025_02.csv: 144 records, 10 columns
+- refunds/refund_records/refund_ledger_2025_03.csv: 149 records, 10 columns
+- refunds/refund_records/refund_ledger_2025_04.csv: 169 records, 10 columns
+- refunds/refund_records/refund_ledger_2025_05.csv: 259 records, 10 columns
+- refunds/refund_records/refund_ledger_2025_06.csv: 240 records, 10 columns
+- refunds/refund_records/refund_ledger_2025_07.csv: 234 records, 10 columns
+- refunds/refund_records/refund_ledger_2025_08.csv: 329 records, 10 columns
+- refunds/refund_records/refund_ledger_2025_09.csv: 271 records, 10 columns
+- refunds/refund_records/refund_ledger_2025_10.csv: 329 records, 10 columns
+- refunds/refund_records/refund_ledger_2025_11.csv: 271 records, 10 columns
+- refunds/refund_records/refund_ledger_2025_12.csv: 285 records, 10 columns
+- refunds/refund_records/refund_ledger_2026_01.csv: 406 records, 10 columns
+- refunds/refund_records/refund_ledger_2026_02.csv: 336 records, 10 columns
+- refunds/refund_records/refund_ledger_2026_03.csv: 344 records, 10 columns
+- refunds/refund_records/refund_ledger_2026_04.csv: 364 records, 10 columns
+- refunds/refund_records/refund_ledger_2026_05.csv: 485 records, 10 columns
+- refunds/refund_records/refund_ledger_2026_06.csv: 370 records, 10 columns
+- refunds/refund_requests/refund_requests_2025_01.csv: 54 records, 6 columns
+- refunds/refund_requests/refund_requests_2025_02.csv: 24 records, 6 columns
+- refunds/refund_requests/refund_requests_2025_03.csv: 69 records, 6 columns
+- refunds/refund_requests/refund_requests_2025_04.csv: 68 records, 6 columns
+- refunds/refund_requests/refund_requests_2025_05.csv: 45 records, 6 columns
+- refunds/refund_requests/refund_requests_2025_06.csv: 33 records, 6 columns
+- refunds/refund_requests/refund_requests_2025_07.csv: 90 records, 6 columns
+- refunds/refund_requests/refund_requests_2025_08.csv: 139 records, 6 columns
+- refunds/refund_requests/refund_requests_2025_09.csv: 120 records, 6 columns
+- refunds/refund_requests/refund_requests_2025_10.csv: 145 records, 6 columns
+- refunds/refund_requests/refund_requests_2025_11.csv: 129 records, 6 columns
+- refunds/refund_requests/refund_requests_2025_12.csv: 35 records, 6 columns
+- refunds/refund_requests/refund_requests_2026_01.csv: 77 records, 6 columns
+- refunds/refund_requests/refund_requests_2026_02.csv: 158 records, 6 columns
+- refunds/refund_requests/refund_requests_2026_03.csv: 161 records, 6 columns
+- refunds/refund_requests/refund_requests_2026_04.csv: 172 records, 6 columns
+- refunds/refund_requests/refund_requests_2026_05.csv: 206 records, 6 columns
+- refunds/refund_requests/refund_requests_2026_06.csv: 172 records, 6 columns
+- riders/rider_profiles.csv: 34 records, 9 columns
+- riders/rider_attendance/attendance_2025_01.csv: 365 records, 5 columns
+- riders/rider_attendance/attendance_2025_02.csv: 364 records, 5 columns
+- riders/rider_attendance/attendance_2025_03.csv: 490 records, 5 columns
+- riders/rider_attendance/attendance_2025_04.csv: 514 records, 5 columns
+- riders/rider_attendance/attendance_2025_05.csv: 512 records, 5 columns
+- riders/rider_attendance/attendance_2025_06.csv: 596 records, 5 columns
+- riders/rider_attendance/attendance_2025_07.csv: 620 records, 5 columns
+- riders/rider_attendance/attendance_2025_08.csv: 620 records, 5 columns
+- riders/rider_attendance/attendance_2025_09.csv: 715 records, 5 columns
+- riders/rider_attendance/attendance_2025_10.csv: 827 records, 5 columns
+- riders/rider_attendance/attendance_2025_11.csv: 804 records, 5 columns
+- riders/rider_attendance/attendance_2025_12.csv: 775 records, 5 columns
+- riders/rider_attendance/attendance_2026_01.csv: 835 records, 5 columns
+- riders/rider_attendance/attendance_2026_02.csv: 784 records, 5 columns
+- riders/rider_attendance/attendance_2026_03.csv: 830 records, 5 columns
+- riders/rider_attendance/attendance_2026_04.csv: 830 records, 5 columns
+- riders/rider_attendance/attendance_2026_05.csv: 868 records, 5 columns
+- riders/rider_attendance/attendance_2026_06.csv: 840 records, 5 columns
+- riders/rider_payments/rider_payout_2025_01.csv: 59 records, 10 columns
+- riders/rider_payments/rider_payout_2025_02.csv: 65 records, 10 columns
+- riders/rider_payments/rider_payout_2025_03.csv: 92 records, 10 columns
+- riders/rider_payments/rider_payout_2025_04.csv: 86 records, 10 columns
+- riders/rider_payments/rider_payout_2025_05.csv: 84 records, 10 columns
+- riders/rider_payments/rider_payout_2025_06.csv: 115 records, 10 columns
+- riders/rider_payments/rider_payout_2025_07.csv: 100 records, 10 columns
+- riders/rider_payments/rider_payout_2025_08.csv: 100 records, 10 columns
+- riders/rider_payments/rider_payout_2025_09.csv: 120 records, 10 columns
+- riders/rider_payments/rider_payout_2025_10.csv: 133 records, 10 columns
+- riders/rider_payments/rider_payout_2025_11.csv: 134 records, 10 columns
+- riders/rider_payments/rider_payout_2025_12.csv: 125 records, 10 columns
+- riders/rider_payments/rider_payout_2026_01.csv: 134 records, 10 columns
+- riders/rider_payments/rider_payout_2026_02.csv: 136 records, 10 columns
+- riders/rider_payments/rider_payout_2026_03.csv: 160 records, 10 columns
+- riders/rider_payments/rider_payout_2026_04.csv: 138 records, 10 columns
+- riders/rider_payments/rider_payout_2026_05.csv: 140 records, 10 columns
+- riders/rider_payments/rider_payout_2026_06.csv: 139 records, 10 columns
+- staff/attendance/attendance_2025_01.csv: 1,052 records, 6 columns
+- staff/attendance/attendance_2025_02.csv: 1,136 records, 6 columns
+- staff/attendance/attendance_2025_03.csv: 1,493 records, 6 columns
+- staff/attendance/attendance_2025_04.csv: 1,469 records, 6 columns
+- staff/attendance/attendance_2025_05.csv: 1,524 records, 6 columns
+- staff/attendance/attendance_2025_06.csv: 1,539 records, 6 columns
+- staff/attendance/attendance_2025_07.csv: 1,533 records, 6 columns
+- staff/attendance/attendance_2025_08.csv: 1,624 records, 6 columns
+- staff/attendance/attendance_2025_09.csv: 1,519 records, 6 columns
+- staff/attendance/attendance_2025_10.csv: 1,556 records, 6 columns
+- staff/attendance/attendance_2025_11.csv: 1,525 records, 6 columns
+- staff/attendance/attendance_2025_12.csv: 1,515 records, 6 columns
+- staff/attendance/attendance_2026_01.csv: 1,514 records, 6 columns
+- staff/attendance/attendance_2026_02.csv: 1,320 records, 6 columns
+- staff/attendance/attendance_2026_03.csv: 1,436 records, 6 columns
+- staff/attendance/attendance_2026_04.csv: 1,321 records, 6 columns
+- staff/attendance/attendance_2026_05.csv: 1,296 records, 6 columns
+- staff/attendance/attendance_2026_06.csv: 1,230 records, 6 columns
+- staff/employee_records/employee_master.csv: 66 records, 10 columns
+
+## Files with Exceptions
+
+- orders/whatsapp_orders/whatsapp_order_book_2025_01.csv: All items in data must be of type dict or NA-like, found str
+- orders/whatsapp_orders/whatsapp_order_book_2025_02.csv: All items in data must be of type dict or NA-like, found str
+- orders/whatsapp_orders/whatsapp_order_book_2025_03.csv: All items in data must be of type dict or NA-like, found str
+- orders/whatsapp_orders/whatsapp_order_book_2025_04.csv: All items in data must be of type dict or NA-like, found str
+- orders/whatsapp_orders/whatsapp_order_book_2025_05.csv: All items in data must be of type dict or NA-like, found str
+- orders/whatsapp_orders/whatsapp_order_book_2025_06.csv: All items in data must be of type dict or NA-like, found str
+- orders/whatsapp_orders/whatsapp_order_book_2025_07.csv: All items in data must be of type dict or NA-like, found str
+- orders/whatsapp_orders/whatsapp_order_book_2025_08.csv: All items in data must be of type dict or NA-like, found str
+- orders/whatsapp_orders/whatsapp_order_book_2025_09.csv: All items in data must be of type dict or NA-like, found str
+- orders/whatsapp_orders/whatsapp_order_book_2025_10.csv: All items in data must be of type dict or NA-like, found str
+- orders/whatsapp_orders/whatsapp_order_book_2025_11.csv: All items in data must be of type dict or NA-like, found str
+- orders/whatsapp_orders/whatsapp_order_book_2025_12.csv: All items in data must be of type dict or NA-like, found str
+- orders/whatsapp_orders/whatsapp_order_book_2026_01.csv: All items in data must be of type dict or NA-like, found str
+- orders/whatsapp_orders/whatsapp_order_book_2026_02.csv: All items in data must be of type dict or NA-like, found str
+- orders/whatsapp_orders/whatsapp_order_book_2026_03.csv: All items in data must be of type dict or NA-like, found str
+- orders/whatsapp_orders/whatsapp_order_book_2026_04.csv: All items in data must be of type dict or NA-like, found str
+- orders/whatsapp_orders/whatsapp_order_book_2026_05.csv: All items in data must be of type dict or NA-like, found str
+- orders/whatsapp_orders/whatsapp_order_book_2026_06.csv: All items in data must be of type dict or NA-like, found str
+
+## Duplicate Handling
+
+Exact duplicate rows were detected but NOT removed. They are registered in duplicate-register.csv.
+Analysts should review these during the reconciliation phase.
+
+- marketing/promotion_records/promo_redemptions_2025_01.csv: 4 duplicate rows
+- marketing/promotion_records/promo_redemptions_2025_02.csv: 4 duplicate rows
+- marketing/promotion_records/promo_redemptions_2025_04.csv: 2 duplicate rows
+- marketing/promotion_records/promo_redemptions_2025_07.csv: 4 duplicate rows
+- marketing/promotion_records/promo_redemptions_2025_08.csv: 2 duplicate rows
+- marketing/promotion_records/promo_redemptions_2025_09.csv: 2 duplicate rows
+- marketing/promotion_records/promo_redemptions_2026_02.csv: 8 duplicate rows
+- marketing/promotion_records/promo_redemptions_2026_05.csv: 2 duplicate rows
+
+## WhatsApp Order Books - Parsing Issue
+
+The 18 WhatsApp order book files have an 'items' column containing pipe-separated SKU:qty pairs.
+This caused a parsing error in the generic cleaner. These files need custom parsing to:
+1. Split items column into individual order lines
+2. Parse SKU:qty pairs
+3. Create one row per order item
+This will be addressed in the reconciliation phase.
+
+## Reproducibility
+
+All cleaning is performed by the script `scripts/csv_cleaning.py` which:
+- Reads from data/raw-redacted/
+- Writes to data/cleaned/
+- Records exceptions in documentation/data-exceptions.csv
+- Registers duplicates in documentation/duplicate-register.csv
+- Can be re-run from a clean output directory to verify results

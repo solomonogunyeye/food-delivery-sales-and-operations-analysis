@@ -1,0 +1,3 @@
+period,total_orders,completed_orders,gross_revenue_ngn,avg_order_value_ngn,active_channels,active_zones,unique_customers
+post_migration,4161,2754,39012276.00,9375.6971881759192502,4,57,2186
+pre_migration,3153,2852,29426592.00,9332.8867745004757374,4,41,1801

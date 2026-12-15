@@ -1,0 +1,4 @@
+is_post_migration,id_format,count
+f,OLD_FORMAT,3153
+t,NEW_FORMAT,3360
+t,OLD_FORMAT,801

@@ -1,0 +1,28 @@
+exception_id,workstream,source_file,exception_type,record_count,description,severity,resolution_status,resolution_notes
+EXC-001,A_WhatsApp,integrate_whatsapp_items_v3.py,Off-by-one load,1,18,710 items loaded vs 18,709 parsed,Low,Documented,Off-by-one in load script (UUID collision or double-processing)
+EXC-002,A_WhatsApp,whatsapp_parsed_items.csv,Items not in core.order_items,32718,All 32,718 parsed items remain in staging,Critical,Deferred to Phase 5,Item parser needed for pipe-separated format
+EXC-003,A_WhatsApp,core.orders,Legacy WhatsApp orders,5682,5,682 legacy WhatsApp orders (ORD-format) not documented in Phase 4,Medium,Documented,Phase 3 loaded WhatsApp orders with ORD- format IDs
+EXC-004,B_Flutterwave,flutterwave_payments staging,Staging table empty,27738,Phase 2 ingestion failed; raw JSON used directly,High,Documented,Fix ingestion in Phase 5
+EXC-005,B_Flutterwave,core.payments,Flutterwave payments not inserted,2458,Matched but not loaded (staging empty),Critical,Documented,Fix load script in Phase 5
+EXC-006,B_Flutterwave,flutterwave_unmatched.csv,Unmatched eligible,3990,61.9% of eligible unmatched (tx_ref format mismatch),High,Deferred to Phase 5,Format conversion needed (FLW-XXXX → ORD-XXXXXX)
+EXC-007,C_BankTransfer,core.payments,Bank payments not inserted,1772,Matched but not loaded (staging empty),Critical,Documented,Fix load script in Phase 5
+EXC-008,C_BankTransfer,bank_transfers_unmatched.csv,Unclassified rider settlements,3124,63.8% unclassified (rider settlements),Medium,Deferred to Phase 5,Rider ID mapping needed
+EXC-009,C_BankTransfer,bank_transfer_source_count,Source count discrepancy,3504,Phase 3 reported 8394; actual 4896,Medium,Documented,Phase 3 count was ~double actual
+EXC-010,D_PromoRedemption,promo_redemptions staging,order_ref empty,30716,All 30,716 records have empty order_ref,High,Deferred to Phase 5,Match by customer_id + date proximity
+EXC-011,D_PromoRedemption,core.promo_redemptions,Zero in core,30716,0 matched via order_ref (empty),High,Deferred to Phase 5,Match by customer_id + date proximity
+EXC-011,D_PromoRedemption,core.promo_redemptions,Partial match,24120,78.5% matched via customer_id + date (±3 days),Medium,Completed,Matched via customer_id + redeemed_at proximity
+EXC-012,E_CostAllocation,core.riders,No payment data,34 riders,No rider payment table in core schema,Critical,Deferred to Phase 5,Obtain rider payroll data
+EXC-013,E_CostAllocation,core.staff_payroll,Table missing,0,No staff_payroll table in core schema,High,Deferred to Phase 5,Obtain payroll records
+EXC-014,E_CostAllocation,core.deliveries,Timestamps NULL,1360620,All timestamp columns NULL,Critical,Deferred to Phase 5,Obtain dispatch logs
+EXC-015,E_CostAllocation,core.rider_payments,Table missing,0,No rider_payments table in core schema,Critical,Deferred to Phase 5,Obtain rider payroll data
+EXC-016,E_CostAllocation,core.staff_payroll,Table missing,0,No staff_payroll table in core schema,High,Deferred to Phase 5,Obtain payroll records
+EXC-017,E_CostAllocation,cost_framework,Framework incomplete,Rider/staff costs missing,Medium,Documented,Phase 5 remediation
+EXC-018,A_WhatsApp,load_phase4_data.py,Off-by-one load,1,18,710 loaded vs 18,709 parsed,Low,Documented,UUID collision or double-processing
+EXC-019,A_WhatsApp,core.order_items,Duplicate items,0,ON CONFLICT prevented duplicates,Low,Verified,ON CONFLICT DO UPDATE worked
+EXC-020,B_Flutterwave,core.payments,Zero Flutterwave inserted initially,2458,Load script read empty staging,Critical,Fixed,Fixed by reading raw JSON directly
+EXC-020,C_BankTransfer,core.payments,Zero Bank inserted initially,1772,Load script read empty staging,Critical,Fixed,Fixed by reading raw CSV directly
+EXC-021,D_PromoRedemption,promo_redemptions_core,Zero matched,30716 order_ref empty,High,Deferred,Match by customer_id + date proximity
+EXC-022,E_CostAllocation,cost_framework,Framework partial,Rider/staff costs missing,Medium,Documented,Phase 5 remediation
+EXC-023,B_Flutterwave,flutterwave_source_count,Source count discrepancy,27738,Phase 3 reported 18,450; actual 27,738,Medium,Documented,Phase 3 count was subset
+EXC-024,C_BankTransfer,bank_transfer_source_count,Source count discrepancy,3504,Phase 3 reported 8,394; actual 4,896,Medium,Documented,Phase 3 count was ~double actual
+EXC-025,A_WhatsApp,phase3_whatsapp_count,Count discrepancy,5682,Phase 3 reported 0 WhatsApp; actual 5,682 legacy,Medium,Documented,Phase 3 didn't document legacy WhatsApp

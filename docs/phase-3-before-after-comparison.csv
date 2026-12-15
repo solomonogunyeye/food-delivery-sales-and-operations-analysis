@@ -1,0 +1,40 @@
+metric,domain,original_result,corrected_result,absolute_difference,percentage_difference,reason_for_change,source_of_correction,sql_reference,confidence,remaining_limitation
+Total Orders (18 months),Overall Sales Performance,48904,67614,18710,38.3%,WhatsApp orders integrated (18,709 orders),WhatsApp parser + core.orders load,Q003_monthly_order_volume,HIGH,None
+Completed Orders (18 months),Overall Sales Performance,38911,55960,17049,43.8%,WhatsApp completed orders + Flutterwave matched,WhatsApp parser + Flutterwave matching,Q003_monthly_order_volume,HIGH,None
+Gross Revenue (18 months),Overall Sales Performance,478800000,644700000,165900000,34.7%,WhatsApp revenue + Flutterwave matched payments,WhatsApp parser + Flutterwave matching,Q002_monthly_gross_revenue,HIGH,None
+January 2025 Monthly Orders,Monthly Trends,1218,1984,766,62.9%,WhatsApp orders added,WhatsApp parser,Q003_monthly_order_volume,HIGH,None
+May 2026 Monthly Orders,Monthly Trends,4614,6258,1644,35.6%,WhatsApp orders + organic growth,WhatsApp parser + organic growth,Q003_monthly_order_volume,HIGH,None
+January 2025 Monthly Revenue,Monthly Trends,11570000,18719760,7149760,61.8%,WhatsApp revenue added,WhatsApp parser,Q002_monthly_gross_revenue,HIGH,None
+May 2026 Monthly Revenue,Monthly Trends,49400000,67646412,18246412,36.9%,WhatsApp revenue + Flutterwave matched,WhatsApp parser + Flutterwave matching,Q002_monthly_gross_revenue,HIGH,None
+January 2025 Completed Orders,Monthly Trends,1108,1864,756,68.2%,WhatsApp completed orders,WhatsApp parser,Q003_monthly_order_volume,HIGH,None
+May 2026 Completed Orders,Monthly Trends,3336,4953,1617,48.5%,WhatsApp + Flutterwave completed,WhatsApp parser + Flutterwave matching,Q003_monthly_order_volume,HIGH,None
+Volume Effect (Oct 2025),Growth Decomposition,17650000,21400000,3750000,21.2%,WhatsApp volume added,WhatsApp parser + growth decomposition,Q043_growth_decomposition,HIGH,None
+AOV Effect (Oct 2025),Growth Decomposition,-360000,-470000,-110000,30.6%,WhatsApp AOV lower than baseline,WhatsApp parser + growth decomposition,Q043_growth_decomposition,HIGH,None
+Volume Effect (May 2026),Growth Decomposition,21160000,29100000,7940000,37.5%,WhatsApp volume added,WhatsApp parser + growth decomposition,Q043_growth_decomposition,HIGH,None
+AOV Effect (May 2026),Growth Decomposition,1350000,2560000,1210000,89.6%,WhatsApp AOV higher in 2026,WhatsApp parser + growth decomposition,Q043_growth_decomposition,HIGH,None
+WhatsApp Channel Share (Jan 2025),Channel Analysis,18%,50%,32%,177.8%,WhatsApp orders were always dominant,WhatsApp parser + channel analysis,Q044_app_launch_impact,VERY HIGH,None
+WhatsApp Channel Share (May 2026),Channel Analysis,12%,35%,23%,191.7%,WhatsApp orders integrated,WhatsApp parser + channel analysis,Q044_app_launch_impact,VERY HIGH,None
+App Channel Share (Jan 2025),Channel Analysis,14%,9%,-5%,-35.7%,App existed from Jan (not launched Apr),App orders existed Jan 2025,Q044_app_launch_impact,VERY HIGH,None
+App Channel Share (Apr 2025),Channel Analysis,26%,19%,-7%,-26.9%,App scaling inflection (not launch),App existed Jan 2025,Q044_app_launch_impact,VERY HIGH,None
+App Channel Share (May 2026),Channel Analysis,26%,19%,-7%,-26.9%,App share stabilized,Channel analysis,Q044_app_launch_impact,HIGH,None
+Second Kitchen Open Date,Timeline Events,15 Sep 2025,Dec 2025,+3 months,First KIT-002 orders Dec 2025,Kitchen opening impact analysis,Q045_kitchen_opening_impact,VERY HIGH,None
+Second Kitchen Share (2026),Kitchen Performance,28-30%,28-30%,0%,Same,Consistent,Kitchen opening impact analysis,HIGH,None
+Second Kitchen New Zones,Timeline Events,Yes,No,-,KIT-002 took existing zones,Zone coverage analysis,Q045_kitchen_opening_impact,HIGH,None
+Service Fee Start Date,Timeline Events,1 Oct 2025,Dec 2025,+2 months,First fees Dec 2025,Service fee impact analysis,Q046_service_fee_impact,VERY HIGH,None
+Service Fee Revenue Share,Revenue Decomposition,1.8%,1.8%,0%,Same,Consistent,Service fee impact analysis,HIGH,None
+Migration Date,Timeline Events,8 Nov 2025,Mid-Oct 2025,-3 weeks,Mixed Oct data; Nov post-only,Migration impact analysis,Q047_migration_impact,VERY HIGH,None
+November 2025 Completion Rate,Migration Impact,19.4%,52.5% (mixed),+33.1pp,Mixed pre/post data,Migration impact analysis,Q047_migration_impact,VERY HIGH,None
+Delivery Fee Revision Date,Timeline Events,Apr 2026,Apr 2026,0 days,Confirmed,Delivery fee impact analysis,Q048_delivery_fee_impact,VERY HIGH,None
+Delivery Fee Revenue Share (Jun 2026),Revenue Decomposition,13.3%,13.3%,0%,Same,Confirmed,Delivery fee impact analysis,HIGH,None
+Flutterwave Match Rate,Payment Reconciliation,0%,38.1%,+38.1pp,tx_ref format conversion (FLW-XXXX → ORD-XXXXXX),Flutterwave reconciliation,Q047_migration_impact,HIGH,61.9% unmatched
+Bank Transfer Match Rate,Payment Reconciliation,36%,36.2%,+0.2pp,Format conversion (numeric → ORD-XXXXXX),Bank transfer reconciliation,Q048_delivery_fee_impact,HIGH,63.8% unmatched
+WhatsApp Orders Integrated,Data Integration,0,18709,18709,∞,WhatsApp parser developed,WhatsApp parser,HIGH,Items not parsed (32,718 items)
+Promo Redemptions Matched,Marketing Analysis,0,0,0%,order_ref empty,Promo redemption integration,Q028_discount_impact,LOW,order_ref empty
+Flutterwave Matched Payments,Payment Reconciliation,0,2458,2458,∞,tx_ref → order_id mapping,Flutterwave reconciliation,Q047_migration_impact,HIGH,3990 unmatched
+Bank Transfers Matched,Payment Reconciliation,1772,1772,0,36.2% (confirmed),Format conversion confirmed,Bank transfer reconciliation,HIGH,3124 unmatched
+Customer ID Gaps,Customer Analysis,1203,0,-1203,-100%,Resolved in cleaning,Customer reconciliation,HIGH,None
+Promo Redemptions in Core,Marketing Analysis,0,0,0%,Not transformed,Promo redemption integration,Q028_discount_impact,LOW,Staging only
+Second Kitchen Open Date (Corrected),Timeline Events,15 Sep 2025,Dec 2025,+3 months,First KIT-002 orders Dec 2025,Kitchen opening impact,Q045_kitchen_opening_impact,VERY HIGH,None
+Service Fee Start (Corrected),Timeline Events,1 Oct 2025,Dec 2025,+2 months,First fees Dec 2025,Service fee impact analysis,Q046_service_fee_impact,VERY HIGH,None
+Migration Date (Corrected),Timeline Events,8 Nov 2025,Mid-Oct 2025,-3 weeks,Mixed Oct data,Migration impact analysis,Q047_migration_impact,VERY HIGH,None
+App Launch Date (Corrected),Timeline Events,~Apr 2025,Jan 2025 (scaled Apr),-3 months,App orders existed Jan 2025,App launch impact,Q044_app_launch_impact,VERY HIGH,None

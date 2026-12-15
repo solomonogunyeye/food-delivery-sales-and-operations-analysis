@@ -1,0 +1,83 @@
+﻿# Food Delivery Sales and Operations Analysis - GitIgnore
+
+# Dependencies
+node_modules/
+.kilo
+dist
+build
+out
+
+# Runtime / generated media
+output
+production_run
+test-output
+comfyui
+
+# Build artifacts
+ui/dist
+dist
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Cache and temp
+.cache
+tmp
+temp
+*.tmp
+*.log
+*.pid
+
+# Model weights and checkpoints
+*.safetensors
+*.ckpt
+*.bin
+*.onnx
+*.pt
+*.pth
+
+# Generated images / video
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.mp4
+*.mov
+*.avi
+*.wav
+*.mp3
+*.flac
+*.aac
+
+# Python artifacts
+__pycache__
+*.pyc
+*.pyo
+.venv
+venv
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode
+.idea
+
+# Tools / downloaded binaries
+tools/yt-dlp.exe
+ffmpeg.zip
+
+# Large data files
+database_backups/
+files.zip
+*.dump
+
+# Privacy mappings
+.privacy_mappings/

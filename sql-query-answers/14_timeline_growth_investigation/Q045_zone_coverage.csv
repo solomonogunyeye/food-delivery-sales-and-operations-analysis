@@ -1,0 +1,115 @@
+period,kitchen_id,delivery_area_norm,orders,revenue_ngn
+post_kitchen2,KIT-001,abgowo,30,231723.00
+post_kitchen2,KIT-001,agbowo,415,3703090.00
+post_kitchen2,KIT-001,agbowo express,10,126795.00
+post_kitchen2,KIT-001,agbowo shopping complex,39,320955.00
+post_kitchen2,KIT-001,akobo,269,2604524.00
+post_kitchen2,KIT-001,akobo ojurin,10,86820.00
+post_kitchen2,KIT-001,apata,143,1404116.00
+post_kitchen2,KIT-001,apata ganga,3,22243.00
+post_kitchen2,KIT-001,bashorun,264,2271726.00
+post_kitchen2,KIT-001,bashorun ojurin,7,54425.00
+post_kitchen2,KIT-001,basorun,32,270270.00
+post_kitchen2,KIT-001,bodija,544,4763915.00
+post_kitchen2,KIT-001,bodija estate,15,99028.00
+post_kitchen2,KIT-001,bodija market,13,111559.00
+post_kitchen2,KIT-001,bodjia,39,310181.00
+post_kitchen2,KIT-001,challange,19,146908.00
+post_kitchen2,KIT-001,challenge,196,1749970.00
+post_kitchen2,KIT-001,challenge area,19,184310.00
+post_kitchen2,KIT-001,dugbe,316,3013638.00
+post_kitchen2,KIT-001,dugbe alli,6,66148.00
+post_kitchen2,KIT-001,dugbe market,29,255295.00
+post_kitchen2,KIT-001,eleyele,147,1538619.00
+post_kitchen2,KIT-001,eleyele road,12,106090.00
+post_kitchen2,KIT-001,iwo-road,14,93225.00
+post_kitchen2,KIT-001,iwo road,185,1911059.00
+post_kitchen2,KIT-001,iworoad,17,141205.00
+post_kitchen2,KIT-001,jericho,291,2683260.00
+post_kitchen2,KIT-001,jericho gra,28,261870.00
+post_kitchen2,KIT-001,jerico,37,313901.00
+post_kitchen2,KIT-001,mokola,279,2514971.00
+post_kitchen2,KIT-001,mokola hill,12,120259.00
+post_kitchen2,KIT-001,mokola roundabout,31,230409.00
+post_kitchen2,KIT-001,nan,90,938113.00
+post_kitchen2,KIT-001,new bodija,15,159223.00
+post_kitchen2,KIT-001,ojurin akobo,23,192325.00
+post_kitchen2,KIT-001,ologuneru,147,1532527.00
+post_kitchen2,KIT-001,ologuneru eruwa rd,4,47450.00
+post_kitchen2,KIT-001,oluyole,253,2370982.00
+post_kitchen2,KIT-001,oluyole estate,2,16065.00
+post_kitchen2,KIT-001,oluyole extension,18,153488.00
+post_kitchen2,KIT-001,ring-road,37,273983.00
+post_kitchen2,KIT-001,ring road,327,2731068.00
+post_kitchen2,KIT-001,ringroad,38,351473.00
+post_kitchen2,KIT-001,samonda,217,1869307.00
+post_kitchen2,KIT-001,samonda / sango road,34,351730.00
+post_kitchen2,KIT-001,sango,237,1891939.00
+post_kitchen2,KIT-001,sango area,20,239446.00
+post_kitchen2,KIT-001,sango ibadan,2,24805.00
+post_kitchen2,KIT-001,u.i,24,176120.00
+post_kitchen2,KIT-001,ui,567,5012051.00
+post_kitchen2,KIT-001,ui 2nd gate,30,220200.00
+post_kitchen2,KIT-001,ui campus,20,174303.00
+post_kitchen2,KIT-001,ui main gate,10,68845.00
+post_kitchen2,KIT-001,ui second gate,32,298885.00
+post_kitchen2,KIT-001,uni ibadan,9,59545.00
+post_kitchen2,KIT-001,univerity of ibadan,27,239493.00
+post_kitchen2,KIT-001,university of ibadan,6,56495.00
+pre_kitchen2,KIT-001,abgowo,31,276260.00
+pre_kitchen2,KIT-001,agbowo,338,2956701.00
+pre_kitchen2,KIT-001,agbowo express,6,48440.00
+pre_kitchen2,KIT-001,agbowo shopping complex,23,230475.00
+pre_kitchen2,KIT-001,akobo,200,1976105.00
+pre_kitchen2,KIT-001,akobo ojurin,4,40610.00
+pre_kitchen2,KIT-001,apata,117,1209075.00
+pre_kitchen2,KIT-001,apata ganga,3,29125.00
+pre_kitchen2,KIT-001,bashorun,205,1810705.00
+pre_kitchen2,KIT-001,bashorun ojurin,3,14500.00
+pre_kitchen2,KIT-001,basorun,19,187615.00
+pre_kitchen2,KIT-001,bodija,463,3854291.00
+pre_kitchen2,KIT-001,bodija estate,10,73820.00
+pre_kitchen2,KIT-001,bodija market,5,40765.00
+pre_kitchen2,KIT-001,bodjia,31,253470.00
+pre_kitchen2,KIT-001,challange,11,120905.00
+pre_kitchen2,KIT-001,challenge,194,2016295.00
+pre_kitchen2,KIT-001,challenge area,13,141710.00
+pre_kitchen2,KIT-001,dugbe,230,2306653.00
+pre_kitchen2,KIT-001,dugbe alli,3,21180.00
+pre_kitchen2,KIT-001,dugbe market,17,184190.00
+pre_kitchen2,KIT-001,eleyele,119,1158808.00
+pre_kitchen2,KIT-001,eleyele road,7,95570.00
+pre_kitchen2,KIT-001,iwo-road,14,141060.00
+pre_kitchen2,KIT-001,iwo road,154,1506668.00
+pre_kitchen2,KIT-001,iworoad,22,195480.00
+pre_kitchen2,KIT-001,jericho,192,2086485.00
+pre_kitchen2,KIT-001,jericho gra,28,351865.00
+pre_kitchen2,KIT-001,jerico,37,422675.00
+pre_kitchen2,KIT-001,mokola,249,2213300.00
+pre_kitchen2,KIT-001,mokola hill,4,32485.00
+pre_kitchen2,KIT-001,mokola roundabout,19,183665.00
+pre_kitchen2,KIT-001,nan,63,695593.00
+pre_kitchen2,KIT-001,new bodija,2,10320.00
+pre_kitchen2,KIT-001,ojurin akobo,23,193915.00
+pre_kitchen2,KIT-001,ologuneru,118,1290815.00
+pre_kitchen2,KIT-001,ologuneru eruwa rd,6,52180.00
+pre_kitchen2,KIT-001,oluyole,194,2335285.00
+pre_kitchen2,KIT-001,oluyole estate,1,28510.00
+pre_kitchen2,KIT-001,oluyole extension,19,211360.00
+pre_kitchen2,KIT-001,ring-road,32,277680.00
+pre_kitchen2,KIT-001,ring road,236,2240190.00
+pre_kitchen2,KIT-001,ringroad,26,279750.00
+pre_kitchen2,KIT-001,samonda,188,1712866.00
+pre_kitchen2,KIT-001,samonda / sango road,30,287380.00
+pre_kitchen2,KIT-001,sango,152,1295748.00
+pre_kitchen2,KIT-001,sango area,12,77120.00
+pre_kitchen2,KIT-001,sango ibadan,6,56095.00
+pre_kitchen2,KIT-001,u.i,17,124455.00
+pre_kitchen2,KIT-001,ui,484,4094975.00
+pre_kitchen2,KIT-001,ui 2nd gate,33,299870.00
+pre_kitchen2,KIT-001,ui campus,32,255580.00
+pre_kitchen2,KIT-001,ui main gate,9,74385.00
+pre_kitchen2,KIT-001,ui second gate,18,194370.00
+pre_kitchen2,KIT-001,uni ibadan,4,27290.00
+pre_kitchen2,KIT-001,univerity of ibadan,18,96590.00
+pre_kitchen2,KIT-001,university of ibadan,8,101480.00

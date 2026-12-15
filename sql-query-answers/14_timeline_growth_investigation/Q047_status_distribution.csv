@@ -1,0 +1,8 @@
+is_post_migration,fulfillment_status,count
+f,completed,2852
+f,cancelled,225
+f,failed,76
+t,completed,2754
+t,pending,1076
+t,cancelled,171
+t,failed,160
