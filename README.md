@@ -45,9 +45,11 @@ model, and building a true profitability model (COGS, delivery cost, staff cost 
 - **Channels:** `website`, `app`, `whatsapp`, `instagram` (Instagram/Facebook DMs).
 - **Kitchens:** `KIT-001` (Bodija, opened September 2024) and `KIT-002` (Ring Road, first
   orders December 2025 — see section 6.1).
-- **Delivery zones:** 89 distinct delivery-zone strings in `core.delivery_zones`, derived
-  from free-text checkout entries (the Phase 1 cleaning normalised to 17 standard zones;
-  both counts appear in the project record — see section 6.4).
+- **Delivery zones:** free-text checkout areas normalised to 17 intended zones; the
+  cleaning was incomplete. The retained zone exports show 57 distinct `delivery_area_norm`
+  strings (`Q045_zone_first_order.csv`, `Q045_zone_coverage.csv`, including a literal `nan`)
+  and 41 in `Q048_delivery_fee_zone.csv`; an archived data-quality register mentions 89 raw
+  strings. No single authoritative count exists — see register entry D7.
 - **Major system change:** order-platform migration (schema, order-ID format and status
   vocabulary changed), dated mid-October 2025 in the corrected analysis (section 6.1).
 - **Commercial changes:** service fee introduced December 2025 (section 6.1); delivery-fee
@@ -55,7 +57,13 @@ model, and building a true profitability model (COGS, delivery cost, staff cost 
 
 ### 1.4 Reporting period
 
-All analytical SQL filters on `order_date BETWEEN '2025-01-01' AND '2026-06-30'`.
+The reporting period is **1 January 2025 – 30 June 2026** (18 months, January 2025 through
+June 2026). `Q001`–`Q007`, `Q042`–`Q044`, `Q049` and `Q050` filter
+`order_date BETWEEN '2025-01-01' AND '2026-06-30'`, and the `Q021` export covers the same
+18 months (note: `Q021` has a CSV export but no `.sql` file in `sql/`). Four focused
+investigation queries use narrower windows: `Q045` (kitchen impact) from `2025-11-01`,
+`Q046` (service fee) from `2025-09-01`, `Q047` (migration) `2025-10-01`–`2025-12-31`, and
+`Q048` (delivery fee) `2026-01-01`–`2026-06-30`.
 
 ### 1.5 Intended users and business value
 
@@ -104,16 +112,19 @@ customer transactions.*
 patterns combined with zone and time; unstructured PII in TXT/LOG/MD exports (excluded
 from publication).
 
-**Historical artefacts removed from the current tree (disclosed):** the automated scan
-report (`docs/privacy-scan-report.md`, 852 KB) that was removed in the cleanup contained
-**raw findings quoted from the unredacted source files, including 790 distinct Nigerian
-mobile numbers and personal names** (for example from the `identity_notes_*.txt` and
-registration files). It was a working privacy-audit output, not a publishable document,
-and is no longer present in the repository. It remains recoverable from Git history at
-commit `4a42113`. **If this repository is ever made public or its history is shared
-outside the owner's control, that commit's history must be rewritten or the repository
-re-initialised before publication.** No phone numbers, names, emails or other PII are
-present in the current tree (verified by grep for Nigerian mobile patterns, email
+**Historical privacy exposure (disclosed, contained, not rewritten):** the automated scan
+report `docs/privacy-scan-report.md` (852 KB), removed from the tree during the cleanup,
+quoted **raw findings from the unredacted source files — approximately 790 distinct
+Nigerian mobile numbers and 246 personal names** (from `identity_notes_*.txt` and customer
+registration exports). It was a working privacy-audit output, not a publishable document.
+It is **not** in the current tree and **not** in the owner ZIP, but it **remains reachable
+through the Git history of commit `4a42113`** on the remote (currently a private
+repository). The personal information is deliberately not reproduced in this README.
+History rewriting (force-push, destructive) has **not** been performed; it is a separate,
+owner-approved future task. Until then the repository must stay private and its history
+must not be shared or published; before any public release the history must be rewritten or
+the repository re-initialised from a clean tree. No phone numbers, names, emails or other
+PII are present in the current tree (verified by grep for Nigerian mobile patterns, email
 addresses and scan identifiers).
 
 ---
@@ -127,6 +138,7 @@ food-delivery-sales-and-operations-analysis/
 │
 ├── sql/                          # PostgreSQL materials (retained)
 │   ├── database/                 # 01–05: database, staging, core, views, constraints/indexes
+│   │   └── legacy-fixups/        # 5 historical corrective scripts — reference only, NOT the setup sequence
 │   ├── ingestion/                # 01–22: population scripts (staging → core)
 │   ├── 02_sales_performance/     # Q001–Q007
 │   └── 14_timeline_growth_investigation/   # Q042–Q050
@@ -143,9 +155,10 @@ food-delivery-sales-and-operations-analysis/
 |------|----------|-------|
 | `sql/database/01_create_database.sql` | Creates `food_delivery_analytics`; schemas `staging`, `core`, `analytics`, `audit`; extensions `uuid-ossp`, `pgcrypto` | Verified |
 | `sql/database/02_create_staging_tables.sql` | 30 `staging.*` tables + 3 `audit.*` tables (`ingestion_log`, `table_row_counts`, `validation_results`) | Counted directly in the file |
-| `sql/database/03_create_core_tables.sql` | 15 `core.*` tables: `customers`, `kitchens`, `delivery_zones`, `products`, `product_price_history`, `orders`, `order_items`, `payments`, `refunds`, `deliveries`, `riders`, `staff`, `inventory_movements`, `procurement`, `campaigns` | Counted directly in the file (see section 6.4 re "16 tables") |
+| `sql/database/03_create_core_tables.sql` | 15 `core.*` tables: `customers`, `kitchens`, `delivery_zones`, `products`, `product_price_history`, `orders`, `order_items`, `payments`, `refunds`, `deliveries`, `riders`, `staff`, `inventory_movements`, `procurement`, `campaigns` | Counted directly in the file (15; see register entry D5 re "16 tables") |
 | `sql/database/04_create_analytics_views.sql` | 14 views: `daily_sales`, `monthly_sales`, `channel_performance`, `kitchen_performance`, `zone_performance`, `product_performance`, `customer_cohorts`, `payment_reconciliation`, `delivery_performance`, `refund_analysis`, `promo_effectiveness`, `weekly_sales`, `migration_impact`, `service_fee_impact` | `promo_effectiveness` reads `staging.promo_redemptions`, not a `core` table |
-| `sql/database/05_create_constraints_indexes.sql` | 12 `FOREIGN KEY` constraints (in addition to the 15 inline `REFERENCES` clauses in `03_create_core_tables.sql`), check constraints, 12 indexes | Some check constraints were later relaxed by scripts since removed (e.g. `line_total_ngn >= -1000000`) |
+| `sql/database/05_create_constraints_indexes.sql` | 12 `FOREIGN KEY` constraints (in addition to the 15 inline `REFERENCES` clauses in `03_create_core_tables.sql`), check constraints, 12 indexes | Some check constraints were later relaxed by the historical scripts in `sql/database/legacy-fixups/` (e.g. `line_total_ngn >= -1000000`) |
+| `sql/database/legacy-fixups/` | **Five historical corrective scripts**, restored verbatim from Git history at commit `4a42113`: `fix_constraints.sql`, `fix_pos_table.sql`, `fix_staging_tables.sql`, `fix_staging_tables2.sql`, `fix_weather_holidays.sql` | **Historical records — not part of the setup sequence; must not be executed automatically or as part of rebuilding the database.** See section 4.3 |
 | `sql/ingestion/01–22_*.sql` | Sequential population scripts, including superseded variants (`*_fixed`, `*_final`) kept as the execution record | See section 5 |
 
 ### 3.2 What is in `sql-query-answers/`
@@ -186,7 +199,7 @@ and in the ingestion/query SQL). Four schemas, verified in the DDL:
 | Schema | Purpose |
 |--------|---------|
 | `staging` | Source-aligned landing tables (30 tables), with `source_file`, `ingestion_batch_id`, `ingested_at`, `row_number` on each for lineage |
-| `core` | Standardised operational entities (15 tables): customers, kitchens, delivery_zones, products, product_price_history, orders, order_items, payments, refunds, deliveries, riders, staff, inventory_movements, procurement, campaigns. The project reports elsewhere say "16 core tables"; the archived verification table listed `core.products` twice (15 distinct tables) — see register entry D7 |
+| `core` | Standardised operational entities (15 tables): customers, kitchens, delivery_zones, products, product_price_history, orders, order_items, payments, refunds, deliveries, riders, staff, inventory_movements, procurement, campaigns. The project reports elsewhere say "16 core tables"; the archived verification table listed `core.products` twice (15 distinct tables) — see register entry D5 |
 | `analytics` | 14 reusable views built on `core` (three of them summarised in the prior architecture record, all 14 present in DDL) |
 | `audit` | `ingestion_log`, `table_row_counts`, `validation_results` |
 
@@ -240,100 +253,42 @@ December 2025 2,863 post. `Q047_id_format.csv` shows 3,153 old-format pre-migrat
 orders, 3,360 new-format post-migration orders and **801 old-format IDs persisting
 post-migration**. `Q047_status_distribution.csv` shows post-migration `pending = 1,076`.
 
-### 4.3 Recorded ad-hoc SQL adjustments (historical; not executed by this repository)
+### 4.3 Historical corrective scripts (`sql/database/legacy-fixups/`)
 
-These statements were executed against the live database during Phase 2 to align staging
-tables and constraints with the cleaned CSVs. They were originally kept as `.sql` files
-under `scripts/`; that directory was removed in the cleanup. The SQL is reproduced here
-because it is **project history**: it is part of how the database reached its documented
-state, and the DDL in `sql/database/` does not reflect it. **Do not run these scripts to
-rebuild the database without first checking the DDL that `sql/database/02…05` actually
-creates; they are recorded for reference, not as a migration path.** They have not been
-executed by this repository and no database was modified during the review.
+> **WARNING — historical records, reference only.** These five scripts are kept for their
+> evidence value in explaining how the database reached its reported state. They are **not
+> part of the normal database setup sequence**, must **not** be executed automatically, and
+> must **not** be run against any database as part of rebuilding from this repository. One
+> of them contains a `DROP TABLE`. They have not been executed by this repository and no
+> database was modified during the cleanup or review.
 
-**`fix_constraints.sql`** — relaxed the status CHECK constraints in `core` to the values
-found in the data:
+After the initial build (`sql/database/01`–`05`) the database was adjusted at run time so
+that staging tables and CHECK constraints matched the cleaned CSVs. Those adjustments
+originally sat in `scripts/` (removed during the repository cleanup) and are now preserved
+**verbatim, unmodified** in `sql/database/legacy-fixups/`, restored from Git history at
+commit `4a42113`. The initial DDL in `sql/database/02`–`05` does **not** reflect these
+changes, which is why the scripts matter: several retained ingestion scripts read the
+run-time column names (for example `delivery_area_normalized` in
+`sql/ingestion/01_populate_core_tables.sql`, and `transactiondate`/`rrn`/`amount` from
+`staging.pos_payments`), so the repository DDL alone does not reproduce the database.
 
-```sql
-SET search_path = core, public;
-ALTER TABLE core.orders DROP CONSTRAINT IF EXISTS chk_orders_payment_status;
-ALTER TABLE core.orders ADD CONSTRAINT chk_orders_payment_status
-CHECK (payment_status IN ('completed', 'pending', 'failed', 'refunded', 'partial', 'cancelled', 'paid'));
-ALTER TABLE core.orders DROP CONSTRAINT IF EXISTS chk_orders_fulfillment_status;
-ALTER TABLE core.orders ADD CONSTRAINT chk_orders_fulfillment_status
-CHECK (fulfillment_status IN ('completed', 'cancelled', 'pending', 'processing', 'returned', 'delivered',
-    'cancelled_customer', 'cancelled_item_unavailable', 'cancelled_platform', 'delivery_failed', 'payment_failed'));
-ALTER TABLE core.orders DROP CONSTRAINT IF EXISTS chk_orders_channel;
-ALTER TABLE core.orders ADD CONSTRAINT chk_orders_channel
-CHECK (channel IN ('website', 'app', 'whatsapp', 'instagram', 'facebook', 'unknown'));
-ALTER TABLE core.payments DROP CONSTRAINT IF EXISTS chk_payments_status;
-ALTER TABLE core.payments ADD CONSTRAINT chk_payments_status
-CHECK (status IN ('completed', 'failed', 'pending', 'refunded', 'partial', 'reversed', 'cancelled', 'paid'));
-ALTER TABLE core.payments DROP CONSTRAINT IF EXISTS chk_payments_provider;
-ALTER TABLE core.payments ADD CONSTRAINT chk_payments_provider
-CHECK (provider IN ('paystack', 'flutterwave', 'pos', 'bank', 'cash', 'unknown'));
-ALTER TABLE core.deliveries DROP CONSTRAINT IF EXISTS chk_deliveries_outcome;
-ALTER TABLE core.deliveries ADD CONSTRAINT chk_deliveries_outcome
-CHECK (outcome IN ('completed', 'failed', 'returned', 'cancelled', 'delivered', 'cancelled_customer', 'cancelled_platform'));
-ALTER TABLE core.order_items DROP CONSTRAINT IF EXISTS chk_order_items_line_total_positive;
-ALTER TABLE core.order_items ADD CONSTRAINT chk_order_items_line_total_positive
-CHECK (line_total_ngn >= -1000000);  -- allows documented negative line totals
-```
+| File | What it did |
+|------|-------------|
+| `fix_constraints.sql` | Relaxed seven CHECK constraints in `core` to the values actually observed: `chk_orders_payment_status`, `chk_orders_fulfillment_status`, `chk_orders_channel`, `chk_payments_status`, `chk_payments_provider`, `chk_deliveries_outcome`, and `chk_order_items_line_total_positive` (loosened to `line_total_ngn >= -1000000`). Ends with a verification `SELECT` over `pg_constraint`. |
+| `fix_pos_table.sql` | `DROP TABLE IF EXISTS staging.pos_payments` and recreated it with the quoted source headers (`"TransactionDate"`, `"TerminalID"`, `"RRN"`, `"Amount"`, `"Status"`, `"Remarks"`), plus `CREATE INDEX idx_stg_pos_batch`. Carries an unresolved note that `supplier_directory.csv` belongs in `suppliers`, not `procurement`. |
+| `fix_staging_tables.sql` | Added `staging.website_orders` columns `order_date`, `service_fee`, `delivery_area_normalized`, `is_post_migration`; renamed `staging.pos_payments` columns lowercase → source headers; renamed `staging.bank_transfers."order"` → `order_ref` (reserved word); added `staging.refund_requests` columns (`request_date`, `order_no`, `customer`, `amount_claimed`, `channel`, `notes`) and `staging.fuel_prices` columns (`avg_pump_price_ngn_per_litre`, `note`); ends with a column-listing `SELECT`. |
+| `fix_staging_tables2.sql` | Idempotent re-run of the POS/bank renames, guarded by `DO $$ ... IF EXISTS (SELECT 1 FROM information_schema.columns ...)` blocks; targets the DDL's `transaction_date`/`terminal_id` names. |
+| `fix_weather_holidays.sql` | Dropped the UNIQUE indexes `idx_stg_weather_date` / `idx_stg_holidays_date` and recreated them as plain (non-unique) indexes — consistent with duplicate dates in the source weather/holiday data. `02_create_staging_tables.sql` still declares them UNIQUE. |
 
-**`fix_pos_table.sql`** — recreated `staging.pos_payments` with the quoted source headers
-(`DROP TABLE` was used; the table was recreated immediately):
+**Originals are verbatim.** The restored files are byte-for-byte the versions at `4a42113`
+(verified with `diff`); nothing was edited, reordered or "cleaned". The summary above is a
+description, not a substitute — read the files themselves for the exact SQL.
 
-```sql
-DROP TABLE IF EXISTS staging.pos_payments;
-CREATE TABLE IF NOT EXISTS staging.pos_payments (
-    source_file TEXT NOT NULL,
-    ingestion_batch_id UUID NOT NULL DEFAULT gen_random_uuid(),
-    ingested_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    row_number INTEGER NOT NULL,
-    "TransactionDate" TEXT, "TerminalID" TEXT, "RRN" TEXT,
-    "Amount" TEXT, "Status" TEXT, "Remarks" TEXT
-);
-CREATE INDEX idx_stg_pos_batch ON staging.pos_payments (ingestion_batch_id);
-```
-
-**`fix_staging_tables.sql`** — added columns and renamed `staging.pos_payments` columns to
-the source headers; renamed the reserved-word `order` column in `bank_transfers`:
-
-```sql
-ALTER TABLE staging.website_orders ADD COLUMN IF NOT EXISTS order_date TEXT;
-ALTER TABLE staging.website_orders ADD COLUMN IF NOT EXISTS service_fee TEXT;
-ALTER TABLE staging.website_orders ADD COLUMN IF NOT EXISTS delivery_area_normalized TEXT;
-ALTER TABLE staging.website_orders ADD COLUMN IF NOT EXISTS is_post_migration TEXT;
-ALTER TABLE staging.pos_payments RENAME COLUMN IF EXISTS transactiondate TO "TransactionDate";
-ALTER TABLE staging.pos_payments RENAME COLUMN IF EXISTS terminalid TO "TerminalID";
-ALTER TABLE staging.pos_payments RENAME COLUMN IF EXISTS rrn TO "RRN";
-ALTER TABLE staging.pos_payments RENAME COLUMN IF EXISTS amount TO "Amount";
-ALTER TABLE staging.pos_payments RENAME COLUMN IF EXISTS status TO "Status";
-ALTER TABLE staging.pos_payments RENAME COLUMN IF EXISTS remarks TO "Remarks";
-ALTER TABLE staging.bank_transfers RENAME COLUMN IF EXISTS "order" TO order_ref;
-ALTER TABLE staging.refund_requests ADD COLUMN IF NOT EXISTS request_date TEXT;
-ALTER TABLE staging.refund_requests ADD COLUMN IF NOT EXISTS order_no TEXT;
-ALTER TABLE staging.refund_requests ADD COLUMN IF NOT EXISTS customer TEXT;
-ALTER TABLE staging.refund_requests ADD COLUMN IF NOT EXISTS amount_claimed TEXT;
-ALTER TABLE staging.refund_requests ADD COLUMN IF NOT EXISTS channel TEXT;
-ALTER TABLE staging.refund_requests ADD COLUMN IF NOT EXISTS notes TEXT;
-ALTER TABLE staging.fuel_prices ADD COLUMN IF NOT EXISTS avg_pump_price_ngn_per_litre TEXT;
-ALTER TABLE staging.fuel_prices ADD COLUMN IF NOT EXISTS note TEXT;
-```
-
-**`fix_staging_tables2.sql`** — an idempotent re-run of the POS/bank renames guarded by
-`DO $$ ... IF EXISTS (SELECT 1 FROM information_schema.columns …) THEN … END IF; END $$;`.
-
-**`fix_weather_holidays.sql`** — the `CREATE UNIQUE INDEX idx_stg_weather_date` /
-`idx_stg_holidays_date` in `02_create_staging_tables.sql` were dropped as constraints and
-recreated as plain (non-unique) indexes named `idx_stg_weather_date` and
-`idx_stg_holidays_date`; the DDL in `02_create_staging_tables.sql` still defines them as
-UNIQUE.
-
-**How it is preserved:** verbatim in this README (above) and in Git history at commit
-`4a42113` (`scripts/fix_*.sql`). This section is the authoritative reference for anyone
-reconstructing the database state; the SQL is not re-added to `sql/database/` because it is
-a record of a one-off alignment, not a rerunnable migration.
+**Why they are here rather than merged into `sql/database/01`–`05`:** they are a record of
+one-off corrections made against a live database (including a destructive `DROP TABLE`), not
+a rerunnable migration. Keeping them in a clearly named subdirectory keeps them accessible
+without putting them in the executable setup sequence. `sql/database/01`–`05` and
+`sql/ingestion/01`–`22` are unchanged from the original publication.
 
 ### 4.4 Environment (as recorded)
 
@@ -379,13 +334,17 @@ earlier conclusions.
 - **Work performed:** 5 DDL scripts (`sql/database/`), 22 population scripts
   (`sql/ingestion/`), 14 views, FKs/checks/indexes. Core loaded from website and mobile-app
   orders, order items, paystack/POS payments, refunds, deliveries, riders, staff,
-  inventory and procurement.
-- **Findings / figures reported:** `core.orders` = 48,904; order_items 85,092; payments
-  807,240 (later verified 811,470); deliveries 1,360,620; refunds 50,910; customers 7,032;
-  products 56; price history 262; riders 34; staff 66.
+  inventory and procurement. When the cleaned CSVs did not match the initial DDL, ad-hoc
+  corrective SQL was run against the live database (preserved in `sql/database/legacy-fixups/`,
+  section 4.3) — this alignment was part of the actual Phase 2 build.
+- **Findings / figures reported:** `core.orders` = 48,904 (verified); order_items 85,092;
+  payments 807,240 (later reported 811,470); deliveries 1,360,620; refunds 50,910;
+  customers 7,032; products 56; price history 262; riders 34; staff 66. Except where
+  marked, these are reported database row counts with no retained CSV export attesting
+  them (section 6.6).
 - **Payment reconciliation at Phase 2:** Paystack 324,780 matched; POS 2,628 loaded
   (no `order_id`, walk-in); **Flutterwave 18,450 unmatched** and **bank transfers 8,394
-  unmatched** — later shown to be mis-sized populations (section 6.4).
+  unmatched** — later shown to be mis-sized populations (register D2/D3).
 - **Decisions / corrections:** structural inconsistencies resolved by CSV quoting
   (unquoted commas in `notes` / `reason`); one malformed web order line
   (`ORD-2025-035591`) excluded; Flutterwave and bank transfers left out of `core.payments`
@@ -399,7 +358,8 @@ earlier conclusions.
 - **Work performed:** 45 unique business questions catalogued (the archived register holds
   49 rows including four duplicated IDs; 27 answerable, 8 answerable with limitations,
   5 partially, 5 not answerable); 21 unique metric definitions registered (28 register
-  rows); 18 SQL queries executed (`Q001–Q007`, `Q021`, `Q042–Q050`) and exported.
+  rows); 18 query results exported (`Q001–Q007`, `Q021`, `Q042–Q050`) — 17 have a `.sql`
+  file in `sql/`; `Q021` has only its CSV export.
 - **Findings (on the 48,904-order baseline):**
   - Gross revenue ₦478,848,541; 48,904 orders; 38,911 completed (79.57%) — all three are
     reproduced by summing `Q001`/`Q002`/`Q003`/`Q006`/`Q021` (see section 6.2 and entry I1).
@@ -425,7 +385,7 @@ earlier conclusions.
 - **Note:** a corrected Phase 3 report was produced during Phase 4 and reports the same
   event corrections alongside the 67,614-order figures. Its ₦644.7M gross revenue does not
   match the Phase 5 figure of ₦662,348,687; neither total is attested by a retained export
-  (see register entries U2 and section 6.2).
+  (see register entries U2/V2 and section 6.2).
 
 ### Phase 4 — Data remediation, financial reconciliation, Customer 360, advanced analysis
 
@@ -434,7 +394,10 @@ earlier conclusions.
   parsed); Flutterwave matched on normalised `tx_ref` (FLW-XXXX → ORD-XXXXXX); bank
   transfers matched on normalised `order_ref` (numeric → ORD-XXXXXX); promo redemptions
   matched by `customer_id` + redemption date ±3 days.
-- **Reported results (Phase 4 and 4B, corrected by the 4B-R1 audit):**
+- **Reported results (Phase 4 and 4B, corrected by the 4B-R1 audit).** The source
+  populations were verified against the 18 monthly source files; the match and insertion
+  counts are **reported phase figures, not present in any retained CSV export** (see
+  section 6.6):
 
 | Dataset | Source population | Matched | Match rate | State |
 |---------|-------------------|---------|-----------|-------|
@@ -449,7 +412,8 @@ earlier conclusions.
   inserted (`core.payments` = 811,470, not 807,240). A closeout audit had earlier claimed
   they were missing because the load script read an empty staging table; the second audit is
   the one supported by the payment-provider breakdown (paystack 649,560 + pos 157,680 +
-  flutterwave 2,458 + bank 1,772 = 811,470).
+  flutterwave 2,458 + bank 1,772 = 811,470). The row count 811,470 is itself a reported
+  figure with no retained export (V8).
 - **Limitations:** unmatched Flutterwave/bank populations; promo not in core; delivery
   timestamps NULL; no rider or staff payroll in core; Customer 360 and profitability
   deferred.
@@ -464,18 +428,23 @@ earlier conclusions.
   restore tested) is recorded.
 - **Outcome:** three of five workstreams substantially completed; two (promo integration,
   cost allocation) partial. Accepted with documented limitations.
+- **Population note:** the integration added 18,710 WhatsApp orders to the 48,904-order
+  baseline. The arithmetic sum is 67,614, but **no retained CSV export validates the
+  post-integration population** — it exists only in the removed phase reports (section 6.2).
 - **Corrected headline figures (reported, not attested by any retained export):** 67,614
   orders; 57,321 completed (84.8%) in Phase 5 / 55,960 in Phase 4B / 58,090 when the final
   monthly table is summed — **unresolved, see entries U1/U2**; gross revenue ₦662,348,687;
-  WhatsApp 24,392 orders, 42,672 items; core payments 811,470. The 67,614 and ₦662.3M
-  figures are reported in the removed phase reports only (section 6.2).
+  WhatsApp 24,392 orders, 42,672 items; core payments 811,470. The 67,614, ₦662.3M and
+  57,321 figures are reported in the removed phase reports only and are **UNVERIFIED** from
+  retained evidence (section 6.2/6.6).
 
 ### Phase 5 — Documentation, GitHub preparation and dashboard handoff
 
 - **Objectives:** consolidate deliverables, verify the database, prepare a dashboard handoff.
-- **Work performed:** consolidated findings report, validation summary (90 checks reported
-  passed), 7-page dashboard specification, 50-KPI dictionary, exclusions register and design
-  guidance produced and recorded as complete.
+- **Work performed:** consolidated findings report (whose headline figures for the
+  post-integration population are **unverified**, section 6.2/6.6), validation summary (90
+  checks reported passed), 7-page dashboard specification, 50-KPI dictionary, exclusions
+  register and design guidance produced and recorded as complete.
 - **Outcome:** accepted with documented limitations. **Dashboard images were never
   generated** — the handoff contained specifications and an empty `visuals/` placeholder
   only. Those handoff documents have been removed from this repository during the current
@@ -490,15 +459,23 @@ earlier conclusions.
 
 The project reports different figures across phases. Each is examined against the retained
 SQL and CSV exports. **No figure was chosen because it looked favourable**, and
-unresolved items are left unresolved.
+unresolved items are left unresolved. Historical figures are not deleted merely because
+they lack retained evidence — they are preserved with an accurate source and verification
+status so that later readers can tell what is reproducible from this repository and what
+is not.
 
-Every item in this section carries one of three statuses:
+Every item in this section carries one of four statuses:
 
 | Status | Meaning |
 |--------|---------|
-| **RESOLVED** | The competing figures describe different populations, definitions or processing stages, and the relation between them is demonstrated from the retained evidence (usually arithmetic on the retained CSVs). |
-| **UNRESOLVED** | The competing figures cannot be reconciled from the retained evidence; the discrepancy is preserved as unresolved. |
-| **INFORMATIONAL** | Not a contradiction: a verified arithmetic check or a confirmed data limitation, recorded so the reader does not re-litigate it. |
+| **RESOLVED** | The discrepancy is explained and supported by sufficient evidence: the competing figures describe different populations, definitions or processing stages, and the relation between them is demonstrated from the retained exports. |
+| **UNRESOLVED** | The discrepancy cannot be reliably reconciled from the available evidence; it is preserved as unresolved. |
+| **INFORMATIONAL** | A confirmed limitation or contextual finding (verified arithmetic check, confirmed data gap) that is not itself an unresolved numerical contradiction. |
+| **UNVERIFIED** | A reported figure or claim that cannot be independently reproduced from the retained repository evidence. The figure is preserved, with its source recorded, but is not treated as verified. An arithmetic relationship that is plausible or exactly matches does **not** by itself verify the underlying population. |
+
+**Reading rule:** an arithmetic match (for example `48,904 + 18,710 = 67,614`) *explains* a
+difference; it does not *validate* the post-integration population. Only figures
+reproducible from `sql-query-answers/*.csv` are treated as verified.
 
 ### 6.1 Corrections to documented business events (RESOLVED)
 
@@ -511,56 +488,59 @@ Every item in this section carries one of three statuses:
 | Delivery-fee revision | April 2026 | **April 2026 — confirmed** (avg ₦1,369.67 Mar → ₦1,509.26 Apr → ₦1,747.92 May) | `Q048_delivery_fee_monthly.csv`, `Q048_delivery_fee_mar_may.csv` |
 | Second kitchen added new zones | Yes | **No** — KIT-002 took over existing zones; first-order dates for Ring Road, Sango, Mokola etc. are January–March 2025 (before KIT-002 existed) | `Q045_zone_first_order.csv`, `Q045_zone_coverage.csv` |
 
-### 6.2 The headline totals: what the retained exports support
+### 6.2 The headline totals: verified baseline versus unverified post-integration
 
-| Figure | Where it comes from | Attested by a retained export? |
-|--------|---------------------|-------------------------------|
-| **48,904 orders** | `Q001` (`order_count = 48904`); sum of `Q002`/`Q003` `total_orders` = 48,904; sum of `Q021` channel orders = 48,904 | **Yes — three independent sums** |
-| **₦478,848,541 gross revenue** | `Q001` (`value_ngn`); sum of `Q002`/`Q005` `gross_revenue_ngn` = 478,848,541 | **Yes — two independent sums** |
-| **38,911 completed orders** | Sum of `Q002`/`Q003`/`Q006` `completed_orders` = 38,911 (79.6%); also equals the sum of the four channel `completed_orders` in `Q021` (25,800 + 6,183 + 5,207 + 1,721) | **Yes — four independent sums** |
-| **67,614 orders** | Phase 5 consolidated findings and the archived 4B-R1 audit; not present in any retained CSV | **No — reported only in the removed phase reports** |
-| **₦662,348,687 gross revenue** | Phase 5 consolidated findings and the archived 4B-R1 audit; not present in any retained CSV | **No — reported only in the removed phase reports** |
-| **57,321 completed orders (84.8%)** | Phase 5 consolidated findings and the 4B-R1 audit | **No — reported only in the removed phase reports** |
+| Figure | Source | Status |
+|--------|--------|--------|
+| **48,904 orders** | `Q001` (`order_count`); sum of `Q002`/`Q003` `total_orders`; sum of `Q021` channel orders | **VERIFIED** — three independent sums of retained exports |
+| **₦478,848,541 gross revenue** | `Q001` (`value_ngn`); sum of `Q002`/`Q005` `gross_revenue_ngn` | **VERIFIED** — two independent sums |
+| **38,911 completed orders** | Sum of `Q002`/`Q003`/`Q006` `completed_orders`; also the sum of the four channel `completed_orders` in `Q021` (25,800 + 6,183 + 5,207 + 1,721) | **VERIFIED** — four independent sums; 79.57% of orders |
+| **18,710 additional WhatsApp orders** | Phase 4B load register (`EXC-001`/`EXC-018`: 18,710 loaded vs 18,709 parsed); archived phase reports | **UNVERIFIED from retained exports** — no CSV in this repository contains these rows; the count comes from the removed phase reports |
+| **67,614 total orders** | Phase 5 consolidated findings; archived 4B-R1 audit | **UNVERIFIED** — arithmetic total `48,904 + 18,710`; present in no retained CSV |
+| **₦662,348,687 gross revenue** | Phase 5 consolidated findings; 4B-R1 audit | **UNVERIFIED** — present in no retained CSV |
+| **57,321 completed orders (84.8%)** | Phase 5 consolidated findings; 4B-R1 audit | **UNVERIFIED** — present in no retained CSV; also contradicted within the same report (see U1) |
 
-**The 67,614 / ₦662,348,687 / 57,321 figures are therefore not supported by the retained
-exports.** They rest on the phase reports (now removed from the repository, but preserved in
-Git history at `4a42113`) and on the archived arithmetic below. They must not be presented
-as verified query output.
-
-**What *is* verifiable is the arithmetic that links the two populations.** Using the
-archived phase reports only (the 5,682 legacy and 5,207 legacy-completed WhatsApp baseline
-are independently attested by `Q021`):
+**What the arithmetic does and does not show.** The differences between the baseline and the
+post-integration totals match the reported WhatsApp increment almost exactly:
 
 | Quantity | Calculation | Result |
 |----------|-------------|--------|
-| Order difference | 67,614 − 48,904 | **18,710** = the WhatsApp orders loaded (18,709 parsed + 1 off-by-one, `EXC-001`/`EXC-018`) |
-| Revenue difference | ₦662,348,687 − ₦478,848,541 | **₦183,500,146**; the Phase 5 findings report gives 2025–26 WhatsApp revenue as ₦239.0M, and ₦239.0M − ₦55,533,113 (`Q021` legacy WhatsApp) = ₦183,466,887 ≈ the difference |
+| Order difference | 67,614 − 48,904 | **18,710** = the WhatsApp orders reported loaded (18,709 parsed + 1 off-by-one, `EXC-001`/`EXC-018`) |
+| Revenue difference | ₦662,348,687 − ₦478,848,541 | **₦183,500,146**; the findings report gives 2025–26 WhatsApp revenue as ₦239.0M, and ₦239.0M − ₦55,533,113 (`Q021` legacy WhatsApp revenue) = ₦183,466,887 ≈ the difference |
 | Completed difference | 57,321 − 38,911 | **18,410**; the findings report gives WhatsApp completed = 23,617, and 23,617 − 5,207 (`Q021` legacy WhatsApp completed) = **18,410** — exactly the same number |
-| Implied completion rate of the new WhatsApp orders | 18,410 / 18,710 | **98.4%** |
-| Implied AOV of the new WhatsApp orders | ₦183,500,146 / 18,710 | **₦9,807** (consistent with `Q021` channel AOVs of ₦9,535–₦9,815) |
+| Implied completion rate of the reported new WhatsApp orders | 18,410 / 18,710 | **98.4%** |
+| Implied AOV of the reported new WhatsApp orders | ₦183,500,146 / 18,710 | **₦9,807** (in line with `Q021` channel AOVs of ₦9,535–₦9,815) |
 
-So the 67,614 figures are **internally coherent and exactly decomposable** as
-baseline + new WhatsApp orders — but they are still **not reproducible from the retained
-exports**, and three secondary inconsistencies remain:
+**Conclusion — explained, not verified.** The arithmetic relationship is **explained**: the
+18,710 figure is consistent with the order, revenue and completion differences, so the
+post-integration totals are internally coherent and probably reflect the reported WhatsApp
+load. But this is **not independent verification**: no retained CSV contains the
+post-integration rows, so the 67,614-order population, the ₦662,348,687 revenue and the
+57,321 completed count are **UNVERIFIED** from the repository's own evidence. The
+arithmetic is a consistency check, not proof of the underlying data.
+
+**Three internal inconsistencies in the phase-report figures remain** (the same report is
+not internally consistent):
 
 - The findings report's own **channel table** sums to 24,392 + 12,944 + 28,379 + 1,899 =
   67,614 orders, but its `completed` column sums to **62,102**, not 57,321 (its app
   `completed` is 10,964 versus 6,183 in `Q021`, a difference of 4,781).
 - The findings report's channel revenue rows sum to **₦581.8M**, not ₦662.3M.
-- The **monthly** completed orders in the findings report sum to **58,090**, not 57,321
+- The findings report's **monthly** completed orders sum to **58,090**, not 57,321
   (difference 769); Phase 4B's own total was **55,960**, 1,361 below 57,321 (the closeout
-  audit's "+1,361 for migration status correction" — unexplained in the retained evidence).
+  audit's "+1,361 for migration status correction" is unexplained in the retained evidence).
 - Every monthly order total equals the `Q002` baseline plus the parsed WhatsApp count for
   that month (e.g. Jan 2025: 1,218 + 766 = 1,984), except June 2026: 3,841 + 1,328 = 5,169
   against 5,170 printed in the table.
 
 **Correct reporting treatment:** quote **48,904 orders / ₦478,848,541 / 38,911 completed**
-as the *only figures reproducible from this repository*. Quote 67,614 / ₦662,348,687 /
-57,321 only as *"reported in Phase 5 for the post-integration population; not reproducible
-from the retained exports"*, with the three secondary inconsistencies above flagged
-whenever they are used. Never mix the two populations in one table.
+as the only figures **reproducible from this repository**. Quote 67,614 / ₦662,348,687 /
+57,321 only as *"reported in Phase 5 for the post-integration population; UNVERIFIED — not
+reproducible from the retained exports"*, with the internal inconsistencies above flagged
+whenever they are used. Never mix the two populations in one table, and never present the
+unverified figures as independently verified.
 
-### 6.3 WhatsApp: 34,893, 18,709, 18,710, 5,682 and 24,392 (RESOLVED as a population chain)
+### 6.3 WhatsApp: 34,893, 18,709, 18,710, 5,682 and 24,392 (population chain resolved; loaded count unverified from retained exports)
 
 | Figure | Source | What it is |
 |--------|--------|-----------|
@@ -572,46 +552,94 @@ whenever they are used. Never mix the two populations in one table.
 | **18,709 of 34,893 (53.6%)** | Phase 4B data-lineage table | Proportion of the raw WhatsApp population that survived parsing — the remainder has no documented disposition |
 
 **Relationship to the order-total difference:** the 18,710 additional orders and the
-48,904 → 67,614 difference are the same number, as shown above.
+48,904 → 67,614 difference are the same number, as shown above — the arithmetic is
+explained. The 5,682 legacy WhatsApp orders are independently attested by
+`Q021_channel_performance.csv`; the 18,710 loaded count is **not** attested by any retained
+CSV.
 
-**Correct reporting treatment:** use 24,392 for WhatsApp orders in core; annotate that it
-comprises 18,710 parsed-and-loaded and 5,682 pre-existing. Use 34,893 only as a claimed raw
-count, with the 53.6% parse rate and the 18,709 → 18,710 off-by-one noted.
+**Correct reporting treatment:** for the verified baseline use 5,682 WhatsApp orders
+(`Q021`). The 24,392 figure (18,710 new + 5,682 legacy) is reported only in the removed
+phase reports and is UNVERIFIED from retained exports. Use 34,893 only as a claimed raw
+count, with the 36,517 per-file-sum inconsistency, the 53.6% parse rate and the
+18,709 → 18,710 off-by-one noted.
 
 ### 6.4 Discrepancy and verification register
 
+Statuses follow the four-way taxonomy above. "Evidence" cites retained exports
+(`sql-query-answers/*.csv`) or archived phase records. No item is classed RESOLVED merely
+because its arithmetic is plausible.
+
 | ID | Item | Competing figures / claim | Assessment and evidence | Status |
 |----|------|---------------------------|-------------------------|--------|
-| **D1** | Orders total | 48,904 vs 67,614 | 67,614 − 48,904 = **18,710**, exactly the WhatsApp orders loaded (18,709 parsed + 1 off-by-one, `EXC-001`/`EXC-018`). Different populations; the baseline 48,904 is reproducible from `Q001`/`Q002`/`Q003`/`Q021`. | **RESOLVED** |
-| **D2** | WhatsApp population chain | 34,893 (raw claim) → 18,709 parsed → 18,710 loaded → 5,682 legacy → 24,392 in core | Each step is documented in the archived ingestion report and exceptions register; 5,682 independently attested by `Q021`; 18,710 + 5,682 = 24,392. Note the raw-per-file table sums to 36,517, not 34,893, and 53.6% of 34,893 survived parsing with no documented disposition for the remainder. | **RESOLVED** |
-| **D3** | WhatsApp share, Jan 2025 | 18% (original Phase 3) vs 50% (corrected) | Different populations: 223 / 1,218 = 18.3% on the 48,904 baseline (`Q021` Jan 2025 WhatsApp row); 223 + 766 parsed = 989 of 1,984 = 49.8% on the 67,614 population. Both arithmetically correct. | **RESOLVED** |
-| **D4** | Flutterwave source records | 18,450 (Phase 2/3) vs 27,738 (4B-R1); "not inserted" claim vs 2,458 inserted | 18,450 was a Phase 2 staging count; the 18 files hold 27,738 records of which 6,448 are `successful` (eligible); 2,458 matched = 38.1% of eligible. Insertion confirmed by the provider breakdown: 649,560 + 157,680 + 2,458 + 1,772 = 811,470. | **RESOLVED** |
-| **D5** | Bank transfer source records | 8,394 (Phase 2/3) vs 4,896 (4B-R1) | The 18 `cash_collection_*.csv` per-file counts sum to 4,896; `EXC-009` records the Phase 3 count as "~double actual". 1,772 matched (36.2%). The 8,394 figure should not be used. | **RESOLVED** |
-| **D6** | Orders missing `customer_id` | 1,203 (2.5%) at Phase 2 vs 18,710 (27.7%) at Phase 5 | Different populations: 2.5% of the 48,904 baseline vs 27.7% of 67,614; the gap is overwhelmingly the 17,910 WhatsApp orders without linkage. | **RESOLVED** |
-| **D7** | Core table count | "16 core tables" (Phase 2/3/4 reports) vs 15 in `03_create_core_tables.sql` | The archived 4B-R1 verification table lists `core.products` **twice**; its 16 rows cover **15 distinct** tables, matching the DDL exactly. No core table was dropped in the retained SQL. **15 is correct.** | **RESOLVED** |
-| **D8** | Analytics view count | 12 (Phase 2 validation report) vs 14 (`04_create_analytics_views.sql`) | The DDL defines 14 views; the validation report's table counted 12 at that moment. **14 is correct.** | **RESOLVED** |
-| **D9** | Delivery zones | 17 (Phase 1 cleaning target) vs 89 (`core.delivery_zones`) | Different definitions: 17 is the normalised target; 89 is the number of raw strings, including a literal `nan` (`Q045_zone_first_order.csv`) and spelling variants. Normalisation was incomplete — treat zone analysis as spellings-level. | **RESOLVED** |
-| **D10** | Archived register row counts | 45 business questions / 21 metrics (phase reports) vs 49 rows / 28 rows in the archives | The archived catalogue has 49 rows but **45 unique question IDs** (Q013, Q031, Q032, Q033 appear twice); the metric register has 28 rows over **21 unique metric IDs**. The phase-report counts are the unique counts. | **RESOLVED** |
-| **U1** | Completed-order total | 38,911 baseline (verified) vs 55,960 (Phase 4B) vs 57,321 (Phase 5) vs 58,090 (sum of findings monthly table); findings channel table sums to 62,102 | 57,321 = 38,911 + 18,410 (new WhatsApp completed, 98.4% of 18,710) is coherent; but the findings channel table sums to 62,102 (its app `completed` is 10,964 vs 6,183 in `Q021`, +4,781) and the monthly table sums to 58,090 (+769). No retained query export attests 57,321. | **UNRESOLVED** |
-| **U2** | Gross revenue for the 67,614-order population | ₦662,348,687 (Phase 5) vs ₦644.7M (corrected Phase 3 report) vs findings channel rows summing to ₦581.8M | The ₦662.3M figure decomposes exactly as ₦478,848,541 + ₦183,500,146 (= ₦239.0M − ₦55.5M legacy WhatsApp), so it is coherent — but no retained CSV attests it, and the ₦644.7M figure and the ₦581.8M channel-row sum remain unexplained. | **UNRESOLVED** |
-| **U3** | Gross revenue identity | Phase 2 record: "order totals = subtotal + fees − discounts ✅ Verified" vs retained exports | Summing `Q002`/`Q005` gives subtotal ₦329,213,600 + delivery ₦60,431,250 + service ₦4,695,120 = ₦394,339,970 against gross ₦478,848,541 — a **residual of ₦84,508,571 (17.6%)**. Residual is small in Q1 2025 (₦0.67M–₦1.17M/month) and large later (₦6.6M–₦8.2M/month); the retained SQL does not establish why. Do not restate the identity as verified. | **UNRESOLVED** |
-| **U4** | Findings-report revenue decomposition | subtotal ₦421.8M (63.7%), delivery ₦89.7M (13.5%), service ₦4.7M (0.7%), discounts −₦14.8M | These do not sum to ₦662.3M and do not match the `Q002` baseline components (₦329.2M / ₦60.4M / ₦4.7M / discounts ₦18.7M). Only the `Q002` totals are reproducible. | **UNRESOLVED** |
-| **U5** | Payment and refund count inflation | Paystack 19,652 → 324,780 (Phase 2 validation) → 649,560 (final breakdown); POS 2,628 → 157,680 (×60); refunds 5,091 → 50,910 (×10) | The retained ingestion SQL does not contain the multiplying logic and no valuation of these counts is reproducible from the exports. Do not present payment or refund counts beyond the source populations without this caveat. | **UNRESOLVED** |
-| **U6** | Flutterwave unmatched | 3,990 (61.9% of 6,448 eligible) | Consistent across Phase 4, 4B and 4B-R1 (3,659 successful + 331 failed); the normalised `tx_ref` orders were never ingested into `core.orders`. Requires an order-ingestion fix. | **UNRESOLVED** |
-| **U7** | Bank transfers unmatched | 3,124 (63.8% of 4,896) | Consistent across reports: 3,014 `customer_payment_full` + 110 `customer_payment_partial`; many carry `RDR-XXX` rider references and are read as rider settlements. Requires rider-ID mapping. | **UNRESOLVED** |
-| **U8** | Promotional redemptions | 509 (Phase 2 staging) vs 30,716 (source/Phase 4B) vs 460,740 (4B closeout audit); 24,120 matched in staging; 0 in core | 30,716 is the verified source (18 files sum to 30,716); 460,740 = 30,716 × 15 (join fan-out, not a population); 24,120 matched by `customer_id` + date ±3 days, but **0 rows exist in `core`** (no `core.promo_redemptions` table; `analytics.promo_effectiveness` reads `staging.promo_redemptions`). The exact-date match counts disagree (22,063 vs 15,234). | **UNRESOLVED** |
-| **U9** | WhatsApp item linkage | 32,718 items parsed and loaded, 42,672 incl. 9,954 legacy; "not linked to products"; only 1,632 of 18,710 WA orders have item rows | 42,672 = 32,718 + 9,954 is a population reconciliation; the completeness questions (which orders carry items; whether items map to `core.products`) are not answerable from the retained exports. Product-level analysis remains blocked. | **UNRESOLVED** |
-| **U10** | Q049 raw WhatsApp evidence | `Q049_whatsapp_raw.csv` and `Q049_whatsapp_raw_monthly.csv` contain a header only (0 data rows) | `staging.whatsapp_orders_raw` was never populated, so Q049 provides no evidence of the WhatsApp gap. The third Q049 file (`Q049_core_whatsapp.csv`) repeats the total orders and revenue of `Q002`, not WhatsApp-only values. | **UNRESOLVED** |
-| **D11** | Customer population | 5,294 customers pseudonymised (Phase 1/2 privacy reports) vs 7,032 in `core.customers` (Phase 2/5) | Different objects: 5,294 is the number of customer identities **pseudonymised** in the Phase 1 redaction pass; 7,032 is the number of rows built into `core.customers` in Phase 2 from multiple sources. The two counts are not a contradiction. | **RESOLVED** |
-| **D12** | Order-item count | 85,092 (Phase 2) vs 117,810 (4B-R1) | 85,092 + 32,718 (WhatsApp items) = **117,810** exactly. Consistent. | **RESOLVED** |
-| **I1** | Baseline export integrity | — | `Q001`/`Q002`/`Q003`/`Q006` agree: 48,904 orders, 38,911 completed (79.6%; 38,911 ÷ 48,904 = **79.57%**), ₦478,848,541 gross. (The earlier README draft mis-stated this as 38,611 / 78.9%; that was an arithmetic error and is corrected here and in section 7.1.) `Q021` channel sums agree on the same totals (48,904 / 38,911 / ₦478,848,541). | **INFORMATIONAL** |
-| **I2** | Delivery timestamps | "1.36M records with NULL timestamps" | Confirmed in the archived exceptions register (`EXC-014`): all timestamp columns NULL for 1,360,620 delivery records. A data limitation, not a contradiction. Delivery duration, on-time performance and rider efficiency are **not computable**. | **INFORMATIONAL** |
-| **I3** | Flutterwave/Bank insertion | "not inserted" (closeout audit) vs inserted (4B-R1) | The 4B-R1 audit's provider breakdown reconciles exactly to `core.payments` = 811,470 (649,560 + 157,680 + 2,458 + 1,772). The "not inserted" claim is overturned. | **INFORMATIONAL** |
+| **D1** | WhatsApp share, Jan 2025 | 18% (original Phase 3) vs 50% (corrected report) | Different populations: 223 / 1,218 = 18.3% on the verified 48,904-order baseline (`Q021` Jan 2025 WhatsApp row); the 50% uses the unverified 1,984-order January population (1,218 + 766 parsed). Both arithmetically correct for their denominator; the 18% baseline is the verified one. | **RESOLVED** |
+| **D2** | Flutterwave source records | 18,450 (Phase 2/3) vs 27,738 (4B-R1) | 18,450 was a Phase 2 staging count; the 18 files hold 27,738 records of which 6,448 are `successful` (eligible); 2,458 matched = 38.1% of eligible. Source figures are archived, not in retained CSVs. | **RESOLVED** |
+| **D3** | Bank transfer source records | 8,394 (Phase 2/3) vs 4,896 (4B-R1) | The 18 `cash_collection_*.csv` per-file counts sum to 4,896; `EXC-009` records the Phase 3 count as "~double actual". 1,772 matched (36.2%). The 8,394 figure should not be used. | **RESOLVED** |
+| **D4** | Orders missing `customer_id` | 1,203 (2.5%) at Phase 2 vs 18,710 (27.7%) at Phase 5 | Different populations: 2.5% of the 48,904 baseline vs 27.7% of the unverified 67,614 population; the gap is overwhelmingly the 17,910 WhatsApp orders without linkage. | **RESOLVED** |
+| **D5** | Core table count | "16 core tables" (Phase 2/3/4 reports) vs 15 in `03_create_core_tables.sql` | The archived 4B-R1 verification table lists `core.products` **twice**; its 16 rows cover **15 distinct** tables, matching the DDL exactly (`CREATE TABLE` count = 15). No core table was dropped in the retained SQL. **15 is correct.** | **RESOLVED** |
+| **D6** | Analytics view count | 12 (Phase 2 validation report) vs 14 (`04_create_analytics_views.sql`) | The DDL defines 14 views (`CREATE VIEW` count = 14); the validation report's table counted 12 at that moment. **14 is correct.** | **RESOLVED** |
+| **D7** | Delivery zones | 17 (Phase 1 cleaning target) vs 89 (all data-quality sources) | 17 is the intended normalised zone count; the retained zone exports show a larger raw set of spelling variants with no single consistent count: `Q045_zone_first_order.csv` and `Q045_zone_coverage.csv` each contain 57 distinct `delivery_area_norm` strings, and `Q048_delivery_fee_zone.csv` contains 41; the literal value `nan` appears in the first two. The "89" is from the archived Phase 1 data-quality register, not a retained export. Normalisation was incomplete. | **UNRESOLVED** |
+| **D8** | Archived register row counts | 45 business questions / 21 metrics (phase reports) vs 49 rows / 28 rows in the archives | The archived catalogue has 49 rows but **45 unique question IDs** (Q013, Q031, Q032, Q033 appear twice); the metric register has 28 rows over **21 unique metric IDs**. The phase-report counts are the unique counts. | **RESOLVED** |
+| **D9** | Customer population | 5,294 pseudonymised (Phase 1/2 privacy reports) vs 7,032 rows in `core.customers` (Phase 2/5) | Different objects: 5,294 is the number of customer identities pseudonymised in the Phase 1 redaction pass; 7,032 is the number of rows built into `core.customers` in Phase 2 from multiple sources. Not a contradiction. | **RESOLVED** |
+| **U1** | Completed-order total | 38,911 baseline (verified) vs 55,960 (Phase 4B) vs 57,321 (Phase 5) vs 58,090 (findings monthly sum); findings channel table sums to 62,102 | Only 38,911 is reproducible (`Q002`/`Q003`/`Q006`/`Q021`). 57,321 = 38,911 + 18,410 is arithmetically coherent but no retained CSV attests it, and the same report's channel table sums to 62,102 (its app `completed` 10,964 vs 6,183 in `Q021`, +4,781) and its monthly table sums to 58,090 (+769); Phase 4B's 55,960 is 1,361 lower again. | **UNRESOLVED** |
+| **U2** | Gross revenue, post-integration population | ₦662,348,687 (Phase 5) vs ₦644.7M (corrected Phase 3 report) vs ₦581.8M (findings channel-row sum) | ₦662.3M − ₦478,848,541 = ₦183,500,146, consistent with ₦239.0M − ₦55.5M legacy WhatsApp, so arithmetically coherent — but no retained CSV attests it, and ₦644.7M and ₦581.8M remain unexplained. | **UNRESOLVED** |
+| **U3** | Gross revenue identity | Phase 2 record: "order totals = subtotal + fees − discounts ✅ Verified" vs retained export | Summing `Q002`/`Q005`: subtotal ₦329,213,600 + delivery ₦60,431,250 + service ₦4,695,120 = ₦394,339,970 against gross ₦478,848,541 — a **residual of ₦84,508,571 (17.6%)**, small in early 2025 (₦0.67M–₦1.17M/month), large later (₦6.6M–₦8.2M/month). `Q005` also reports a `discounts_ngn` value on every row. The identity does not hold in the exports; why is not established. | **UNRESOLVED** |
+| **U4** | Q043 growth-decomposition identity | `Q043`'s own comment: "Verify: volume + aov + interaction = total" | Fails in all 17 months after the base month: the three effects sum to less than `total_change` by **₦80,325,486** (9.7% of the February 2025 change; 33–45% in Dec 2025–Jun 2026; 2,159% in Nov 2025 where `total_change` is ₦210,971 against negative net effects −₦4,344,786). Cause: `volume_effect` and `interaction_effect` use `completed_orders` × gross-revenue AOV while `total_change` is all-order gross revenue, so the two sides are different populations; `Q043`'s completed orders do sum to 38,911, but its decomposition is not internally consistent. | **UNRESOLVED** |
+| **U5** | Findings-report revenue decomposition | subtotal ₦421.8M (63.7%), delivery ₦89.7M (13.5%), service ₦4.7M (0.7%), discounts −₦14.8M | Does not sum to ₦662.3M and does not match the `Q002` baseline components (₦329.2M / ₦60.4M / ₦4.7M / discounts ₦18.7M). Only `Q002` totals are reproducible. | **UNRESOLVED** |
+| **U6** | Payment and refund count inflation | Paystack 19,652 → 324,780 (Phase 2 validation) → 649,560 (final breakdown); POS 2,628 → 157,680 (×60); refunds 5,091 → 50,910 (×10) | The retained ingestion SQL does not contain the multiplying logic and no valuation of these counts is reproducible from the exports. Do not present payment/refund counts beyond the source populations without this caveat. | **UNRESOLVED** |
+| **U7** | Flutterwave unmatched | 3,990 (61.9% of 6,448 eligible) | Consistent across Phase 4, 4B and 4B-R1 (3,659 successful + 331 failed); the normalised `tx_ref` orders were never ingested into `core.orders`. Requires an order-ingestion fix. | **UNRESOLVED** |
+| **U8** | Bank transfers unmatched | 3,124 (63.8% of 4,896) | Consistent across reports: 3,014 `customer_payment_full` + 110 `customer_payment_partial`; many carry `RDR-XXX` rider references and are read as rider settlements. Requires rider-ID mapping. | **UNRESOLVED** |
+| **U9** | Promotional redemptions | 509 (Phase 2 staging) vs 30,716 (source/Phase 4B) vs 460,740 (4B closeout audit); 24,120 matched in staging; 0 in core | 30,716 is the verified source (18 files sum to 30,716); 460,740 = 30,716 × 15 (join fan-out, not a population); 24,120 matched by `customer_id` + date ±3 days, but **0 rows exist in `core`** (no `core.promo_redemptions` table; `analytics.promo_effectiveness` reads `staging.promo_redemptions`). The exact-date match counts disagree (22,063 vs 15,234). | **UNRESOLVED** |
+| **U10** | WhatsApp item linkage | 32,718 items parsed and loaded, 42,672 incl. 9,954 legacy; "not linked to products"; only 1,632 of 18,710 WA orders have item rows | 42,672 = 32,718 + 9,954 is a population reconciliation; the completeness questions (which orders carry items; whether items map to `core.products`) are not answerable from the retained exports. Product-level analysis remains blocked. | **UNRESOLVED** |
+| **U11** | Q049 raw WhatsApp evidence | `Q049_whatsapp_raw.csv` and `Q049_whatsapp_raw_monthly.csv` contain a header only (0 data rows) | `staging.whatsapp_orders_raw` was never populated, so Q049 provides no evidence of the WhatsApp gap. The third Q049 file (`Q049_core_whatsapp.csv`) repeats the total orders and revenue of `Q002`, not WhatsApp-only values. | **UNRESOLVED** |
+| **V1** | Total orders, post-integration | 67,614 reported; 48,904 + 18,710 = 67,614 | Baseline 48,904 is verified (`Q001`/`Q002`/`Q003`/`Q021`). The arithmetic sum is exact and consistent with the reported 18,710 WhatsApp orders, but no retained CSV contains the 18,710 or 67,614 rows, so the post-integration population is **not independently validated** from retained evidence. Preserve both figures with this status. | **UNVERIFIED** |
+| **V2** | Gross revenue, post-integration | ₦662,348,687 reported | Decomposes arithmetically as ₦478,848,541 + ₦183,500,146 (≈ WhatsApp ₦239.0M − legacy ₦55.5M), but no retained CSV attests it. | **UNVERIFIED** |
+| **V3** | Completed orders, post-integration | 57,321 (84.8%) reported | Arithmetic difference 18,410 matches the reported WhatsApp completions, but no retained CSV attests it and the same report contradicts it (see U1). | **UNVERIFIED** |
+| **V4** | WhatsApp orders in core | 24,392 reported (18,710 new + 5,682 legacy) | 5,682 legacy is verified by `Q021`; the 18,710 increment and therefore the 24,392 total are not attested by any retained CSV. | **UNVERIFIED** |
+| **V5** | WhatsApp completed orders | 23,617 reported | Not in any retained CSV; arithmetic basis only (23,617 − 5,207 = 18,410). | **UNVERIFIED** |
+| **V6** | WhatsApp items | 32,718 parsed/loaded; 42,672 total (incl. 9,954 legacy) | Not in any retained CSV; from the removed phase reports. | **UNVERIFIED** |
+| **V7** | WhatsApp average order value | ~₦9,807 implied for the reported new orders | Derived from unverified totals; not a retained export figure. | **UNVERIFIED** |
+| **V8** | core.payments total 811,470 | paystack 649,560 + pos 157,680 + flutterwave 2,458 + bank 1,772 | Sums exactly to 811,470 and is reported as a database row count in the 4B-R1 audit, but there is no retained CSV export of `core.payments` and the underlying paystack/POS multipliers are themselves unexplained (U6). | **UNVERIFIED** |
+| **I1** | Baseline export integrity | — | `Q001`/`Q002`/`Q003`/`Q006` agree: 48,904 orders, 38,911 completed (79.57%), ₦478,848,541 gross; `Q021` channel sums agree on the same three totals. (An earlier README draft mis-stated completions as 38,611 / 78.9% — an arithmetic error, corrected here and in section 7.1.) | **INFORMATIONAL** |
+| **I2** | Delivery timestamps | "1.36M records with NULL timestamps" | Archived exceptions register (`EXC-014`): all timestamp columns NULL for 1,360,620 delivery records. Delivery duration, on-time performance and rider efficiency are **not computable**. | **INFORMATIONAL** |
+| **I3** | Flutterwave/Bank insertion | "not inserted" (closeout audit) vs inserted (4B-R1) | The 4B-R1 provider breakdown reconciles to `core.payments` = 811,470 (see V8); the "not inserted" claim is overturned. The row count itself is a reported database figure, not a retained export. | **INFORMATIONAL** |
+| **I4** | Order-item count | 85,092 (Phase 2) vs 117,810 (4B-R1) | 85,092 + 32,718 (WhatsApp items) = **117,810** exactly; consistent (phase-report figures; no retained CSV). | **INFORMATIONAL** |
 
-**Register summary: 12 RESOLVED (D1–D12), 10 UNRESOLVED (U1–U10), 3 INFORMATIONAL
-(I1–I3).** The ten unresolved items split into five figure contradictions (U1–U5) and five
-data gaps (U6–U10). U1 and U2 are related through the same WhatsApp increment; U3 and U4
-both concern the revenue decomposition; U5 covers three related multipliers.
+**Register summary — 8 RESOLVED (D1–D6, D8, D9), 11 UNRESOLVED (U1–U11, plus D7),
+8 UNVERIFIED (V1–V8), 4 INFORMATIONAL (I1–I4); 32 rows in total.** Counts are of distinct
+register rows and match the individual status labels in the table above. (D7 is the one
+D-number classed UNRESOLVED.)
+
+The eleven unresolved items split into five figure contradictions (U1–U5) and six data
+gaps (U6–U11). U1 and U2 relate to the same WhatsApp increment; U3, U4 and U5 all concern
+revenue-decomposition identities. The eight UNVERIFIED items (V1–V8) are all
+post-integration figures from the removed phase reports.
+
+### 6.6 Post-integration figures — preserved, but not verified from retained evidence
+
+For continuity, the figures the project reported for the **post-integration (67,614-order)
+population** are preserved here exactly as reported, with their status. None of them is
+reproducible from the CSVs in this repository; all are **UNVERIFIED**. They have been
+removed from the "headline" position in this README and must not be quoted as verified
+results.
+
+| Figure | Reported value | Source (archived; removed with `docs/`) | Status |
+|--------|----------------|------------------------------------------|--------|
+| Total orders | 67,614 | Phase 5 consolidated findings; 4B-R1 audit | **UNVERIFIED** |
+| Completed orders | 57,321 (84.8%) | Phase 5 consolidated findings | **UNVERIFIED** (report internally inconsistent — U1) |
+| Gross revenue | ₦662,348,687 | Phase 5 consolidated findings | **UNVERIFIED** |
+| WhatsApp orders (total in core) | 24,392 | Phase 4B / Phase 5 | **UNVERIFIED** (5,682 legacy part is verified; 18,710 increment is not) |
+| WhatsApp orders (newly integrated) | 18,710 | Phase 4B load register / `EXC-001`,`EXC-018` | **UNVERIFIED** |
+| WhatsApp completed orders | 23,617 | Phase 5 findings report | **UNVERIFIED** |
+| WhatsApp items | 32,718 loaded; 42,672 total incl. 9,954 legacy | Phase 4B / 4B-R1 | **UNVERIFIED** |
+| `core.payments` total rows | 811,470 | 4B-R1 audit | **UNVERIFIED** (no retained export; multipliers unexplained — U6) |
+| Orders missing `customer_id` | 18,710 (27.7%) | Phase 5 | **UNVERIFIED** |
+| Flutterwave / bank / promo match counts | 2,458 / 1,772 / 24,120 | Phase 4B | Reported; source populations verified, match counts not in retained CSVs |
+
+**Consequence for the next phase:** any dashboard or report built from this repository must
+either (a) use only the verified baseline figures (48,904 orders; ₦478,848,541;
+38,911 completed at 79.57%), or (b) present post-integration figures with an explicit
+"reported, not reproduced from retained exports" caveat. Nothing in this README should be
+read as independently validating the 67,614-order population.
 
 ### 6.5 Metric conventions that must be stated whenever figures are published
 
@@ -651,18 +679,28 @@ All figures below are per the CSV named, unless marked "reported".
   baseline population. The residual is concentrated in later months (₦6.6M–₦8.2M/month) and
   is consistent with a column whose meaning changed at the migration (the post-migration
   `order_total` vs pre-migration `total`), but this is not proven by the retained evidence.
-  **Unresolved — see section 6.4.**
-- **Volume growth dominates:** Q043 decomposes each month's change in completed-order
-  revenue against the January 2025 base; volume effect is positive in every month and AOV
-  effect is small and negative in most months (e.g. May 2026: volume +₦21.16M, AOV
-  +₦1.35M, interaction +₦2.72M against a base revenue of ₦11.57M).
+  **Unresolved — see section 6.4.** (`Q005_revenue_decomposition.csv` also reports a
+  `discounts_ngn` value on every row; the retained SQL does not reconcile the residual.)
+- **Volume growth dominates, but the Q043 decomposition does not close:** Q043 decomposes
+  each month's change against the January 2025 base (base AOV ₦9,496.79; base completed
+  orders 1,108). Its `volume_effect` is positive in 16 of the 17 months after the base
+  month (negative only in Nov 2025, −₦4.73M) and its `aov_effect` is negative in 5 of 18.
+  However, `volume_effect + aov_effect + interaction_effect` falls short of Q043's own
+  `total_change` in **every** month after January 2025, by **₦80.3M in total** (33–45% of
+  the change in Dec 2025–Jun 2026; 2,159% in Nov 2025). The cause is that
+  the effect columns multiply **completed-order** counts by an **all-order** gross AOV while
+  `total_change` compares **all-order** gross revenue, so the two sides are different
+  populations. **Treat the magnitudes as indicative only; the decomposition is not
+  internally consistent (register U4).** For May 2026: volume +₦21.16M, AOV +₦1.35M,
+  interaction +₦2.72M = ₦25.23M against a stated total change of ₦37.88M.
 
 ### 7.2 Completion rates (baseline)
 
 - Completed orders: 38,911 of 48,904 = **79.57%**, reproduced independently by `Q002`,
   `Q003`, `Q006` and the sum of `Q021`'s channel completions.
-- Pre-migration months are steady (89%–93%; Jan–Oct 2025). Post-migration months fall to
-  69%–73% with a persistent **pending** band of 18.6%–21.6% (Q003, Q006).
+- Pre-migration months are steady (89%–93%; Jan–Oct 2025) with a 0.2%–1.5% pending share.
+  Post-migration months fall to 69%–73% with a persistent **pending** band of 18.6%–21.6%
+  (Q003; Nov 2025 is 39.7% pending).
 - November 2025: 1,163 orders, 610 completed (52.5%), 462 pending — the migration artefact.
 - App channel has by far the lowest completion (6,183 completed of 12,944 = 47.8% in Q021).
 
@@ -706,7 +744,9 @@ above is the reproducible baseline, totalling 48,904 orders, 38,911 completed an
 
 ### 7.6 Payment reconciliation
 
-See section 6.4. Summary of evidenced populations:
+See section 6.4. Source populations are verified from the source-file sums; the
+matched/insertion columns and the `core.payments` total are **reported phase figures**
+(no retained CSV export of `core.payments` exists — register V8/U6):
 
 | Provider | Source records | Matched | In `core.payments` |
 |----------|----------------|---------|--------------------|
@@ -730,8 +770,9 @@ duration, on-time performance and rider efficiency cannot be computed. 34 riders
 
 ### 7.9 Operational data quality
 
-- Free-text delivery areas produce 89 zone strings for 17 intended zones, including
-  `nan`.
+- Free-text delivery areas were normalised to 17 intended zones but the cleanup was
+  incomplete: retained exports carry 57 distinct area strings (incl. literal `nan`) in
+  Q045 and 41 in Q048; an archived register mentions 89 raw strings (D7).
 - Order references appear in six formats; WhatsApp has none.
 - 1,206 negative refund amounts accepted by relaxed constraints.
 - 14 structurally inconsistent CSVs reconciled by quoting; one order line excluded.
@@ -749,7 +790,9 @@ duration, on-time performance and rider efficiency cannot be computed. 34 riders
   no COGS per order, no delivery cost per order, no staff payroll in core.
 - Customer 360 / CLV / cohort / retention are **not computable** across channels: 27.7% of
   orders lack `customer_id`, 17,910 of those in WhatsApp.
-- Product performance is **not computable** for WhatsApp (38% of items unlinked to products).
+- Product performance is **not computable** for WhatsApp (32,718 items, reported as not
+  linked to products — itself an unverified count, V6; 38% is 32,718/85,092 and is not a
+  measured linkage rate).
 - Flutterwave (61.9% of eligible) and bank (63.8%) populations remain unmatched.
 - No real-time tracking (no event log).
 
@@ -777,7 +820,7 @@ this session; these are statuses recorded in the project's own phase reports.
 | **Proposed, not implemented:** dispatch-log ingestion for delivery-time analysis | — | — | Timestamps NULL in core.deliveries |
 | **Proposed, not implemented:** Flutterwave unmatched retry; bank rider classification | — | — | Requires order ingestion / rider-ID mapping |
 | **Proposed, not implemented:** dashboard image generation | — | — | Deferred; requires owner instruction and an updated ZIP |
-| **Outstanding:** exact reconciliation of the 67,614-order completed and revenue series; all 10 unresolved register items (U1–U10) | — | — | Unresolved (section 6.4) |
+| **Outstanding:** all 11 unresolved register items (U1–U11) and all 8 unverified post-integration figures (V1–V8) | — | — | Section 6.4 / 6.6 |
 
 ### 8.1 Skills and tooling used in the project (historical record)
 
@@ -790,14 +833,22 @@ is why this README now carries the full project record.
 ### 8.2 Repository cleanup (this session)
 
 - Removed `docs/`, `scripts/`, `dashboard/`, `images/` and `Data-Dictionary.md` after
-  consolidating their supported content into this README (sections 4.3 and 11). The five
-  ad-hoc `.sql` fix-ups removed with `scripts/` are preserved verbatim in section 4.3.
+  consolidating their supported content into this README (sections 4.3 and 11).
+- **Restored the five historical `.sql` fix-ups verbatim** from commit `4a42113` into
+  `sql/database/legacy-fixups/` (their logic is project history; section 4.3). They are kept
+  separate from the executable setup sequence and must not be run automatically. The
+  database and ingestion SQL (`01`–`05`, `ingestion/01`–`22`) are unchanged.
 - Retained `sql/` and `sql-query-answers/` intact.
 - Cleaned `.gitignore`: removed entries belonging to unrelated tooling, media and build
   artefacts, added the `data/` layer exclusion, kept the secrets/cache/OS/IDE rules.
 - No dashboard images were created; no `images/` directory exists in the repository.
 - No queries were re-run; no database was modified; the GitHub repository was not made
   public and no history was rewritten.
+- **This review pass (branch `arena/2463775d-food-delivery-sales-and-operat`):** added the
+  UNVERIFIED status category, corrected the discrepancy register, restored the five
+  historical fix-up scripts to `sql/database/legacy-fixups/`, and tightened the description
+  of post-integration figures as *reported but unverified from retained evidence*. No
+  baseline figure changed; no new evidence was invented.
 
 ---
 
@@ -825,9 +876,10 @@ Population (`sql/ingestion/01–22_*.sql`) requires the cleaned CSV layers that 
 in this repository**; the script order reflects the sequence actually used, including the
 superseded `*_fixed`/`*_final` variants. **The DDL alone does not fully reproduce the
 database state:** after the initial build the database was adjusted at run time by the
-ad-hoc SQL recorded in section 4.3 (staging column renames/additions and relaxed CHECK
-constraints), and some ingestion scripts depend on those runtime columns. Treat section 4.3
-as part of the schema history before re-running anything.
+five historical scripts now kept in `sql/database/legacy-fixups/` (section 4.3), and some
+ingestion scripts depend on those runtime columns. Those scripts are **reference records,
+not part of this setup sequence, and must not be run automatically**. Treat section 4.3 as
+schema history before re-running anything.
 
 ### 9.3 Reading the results
 
@@ -838,50 +890,68 @@ definition. Column names in the SQL and the CSV match. All monetary columns are 
 
 ## 10. Limitations and unresolved items (quick reference)
 
-Statuses match the register in section 6.4. "UNRESOLVED" items are preserved as
-unresolved; "Data gap" items are confirmed limitations rather than contradictions.
+Statuses match the register in section 6.4 (8 RESOLVED, 12 UNRESOLVED counting D7,
+8 UNVERIFIED, 4 INFORMATIONAL — 32 items in total).
 
-### 10.1 Unresolved figure contradictions (see register U1–U5)
+### 10.1 Unresolved figure contradictions (register U1–U5)
 
 | Ref | Item | Status |
 |-----|------|--------|
 | U1 | Completed-order total: 55,960 (4B) / 57,321 (Phase 5) / 58,090 (monthly sum) / 62,102 (findings channel sum); baseline 38,911 is verified | **UNRESOLVED** |
 | U2 | Gross revenue for the 67,614-order population: ₦662,348,687 vs ₦644.7M vs ₦581.8M channel-row sum; baseline ₦478,848,541 is verified | **UNRESOLVED** |
-| U3 | Revenue identity: subtotal + delivery + service = ₦394,339,970 vs gross ₦478,848,541 (residual ₦84,508,571, 17.6%) | **UNRESOLVED** |
-| U4 | Findings revenue decomposition does not sum to ₦662.3M and does not match Q002 components | **UNRESOLVED** |
-| U5 | Payment/refund count inflation (paystack ×2→×33, POS ×60, refunds ×10) unexplained by retained SQL | **UNRESOLVED** |
+| U3 | Gross revenue identity: subtotal + delivery + service = ₦394,339,970 vs gross ₦478,848,541 (residual ₦84,508,571, 17.6%) | **UNRESOLVED** |
+| U4 | Q043 growth decomposition does not close: effects sum to less than `total_change` by ₦80,325,486 across 17 months (different populations) | **UNRESOLVED** |
+| U5 | Findings-report revenue decomposition does not sum to ₦662.3M and does not match Q002 components | **UNRESOLVED** |
 
-### 10.2 Unresolved data gaps (see register U6–U10)
+### 10.2 Unresolved data gaps (register U6–U11)
 
 | Ref | Item | Status |
 |-----|------|--------|
-| U6 | Flutterwave unmatched: 3,990 (61.9% of 6,448 eligible) | **UNRESOLVED** — needs order ingestion |
-| U7 | Bank transfers unmatched: 3,124 (63.8% of 4,896), many rider settlements | **UNRESOLVED** — needs rider-ID mapping |
-| U8 | Promo redemptions: 30,716 source, 24,120 matched in staging only, **0 in core** | **UNRESOLVED** — no core table/ETL; exact-date match counts disagree (22,063 vs 15,234) |
-| U9 | WhatsApp item linkage: 32,718 loaded; only 1,632 of 18,710 WA orders have item rows; items not linked to products | **UNRESOLVED** |
-| U10 | Q049 raw WhatsApp exports empty (staging.whatsapp_orders_raw never populated) | **UNRESOLVED** |
+| U6 | Payment/refund count inflation (paystack ×2→×33, POS ×60, refunds ×10) unexplained by retained SQL | **UNRESOLVED** |
+| U7 | Flutterwave unmatched: 3,990 (61.9% of 6,448 eligible) | **UNRESOLVED** — needs order ingestion |
+| U8 | Bank transfers unmatched: 3,124 (63.8% of 4,896), many rider settlements | **UNRESOLVED** — needs rider-ID mapping |
+| U9 | Promo redemptions: 30,716 source, 24,120 matched in staging only, **0 in core** | **UNRESOLVED** — no core table/ETL; exact-date match counts disagree (22,063 vs 15,234) |
+| U10 | WhatsApp item linkage: 32,718 loaded; only 1,632 of 18,710 WA orders have item rows; items not linked to products | **UNRESOLVED** |
+| U11 | Q049 raw WhatsApp exports empty (`staging.whatsapp_orders_raw` never populated) | **UNRESOLVED** |
 
-### 10.3 Confirmed data limitations (not contradictions)
+### 10.3 Unverified post-integration figures (register V1–V8)
+
+Reported in the removed phase reports only; **not reproducible from the retained exports**.
+Preserved with source and status, not presented as verified.
+
+| Ref | Figure | Status |
+|-----|--------|--------|
+| V1 | Total orders 67,614 (= 48,904 + 18,710) | **UNVERIFIED** |
+| V2 | Gross revenue ₦662,348,687 | **UNVERIFIED** |
+| V3 | Completed orders 57,321 (84.8%) | **UNVERIFIED** |
+| V4 | WhatsApp orders in core 24,392 (18,710 new + 5,682 legacy) | **UNVERIFIED** (5,682 legacy verified) |
+| V5 | WhatsApp completed orders 23,617 | **UNVERIFIED** |
+| V6 | WhatsApp items 32,718 parsed / 42,672 total incl. 9,954 legacy | **UNVERIFIED** |
+| V7 | WhatsApp implied AOV ~₦9,807 | **UNVERIFIED** |
+| V8 | `core.payments` total 811,470 (paystack 649,560 + pos 157,680 + 2,458 + 1,772) | **UNVERIFIED** (no retained export; multipliers unexplained — U6) |
+
+### 10.4 Confirmed data limitations (register I1–I4 and related)
 
 | Ref | Limitation | Status |
 |-----|-----------|--------|
 | I2 | 1,360,620 delivery records with ALL timestamp columns NULL — delivery duration, on-time performance and rider efficiency not computable | Confirmed (archived `EXC-014`) |
-| D6 | 18,710 orders (27.7% of 67,614) lack `customer_id`; 17,910 are WhatsApp | Confirmed |
-| D9 | Delivery-zone normalisation incomplete: 89 raw strings (incl. literal `nan`) stand in for 17 intended zones | Confirmed |
+| I4 | Order items 85,092 + 32,718 = 117,810 (phase-report figures) | Confirmed |
+| — | Orders lacking `customer_id`: 1,203 (2.5%) on the verified baseline; 18,710 (27.7%) is a post-integration unverified figure (D4 is resolved as a population difference) | Confirmed |
 | — | No rider payroll or staff payroll in `core`; no per-order COGS | Confirmed |
 | — | Profitability (gross/contribution/operating margin), Customer 360, CLV, RFM, cohort retention | Not computable |
 | — | Real-time order tracking (no event log) | Not computable |
 | — | `Q049_whatsapp_raw.csv`, `Q049_whatsapp_raw_monthly.csv` are header-only; `Q049_core_whatsapp.csv` repeats `Q002` totals | Confirmed |
 | — | SQL in this repository has **not** been executed against a live PostgreSQL server in the cleanup/review environments | Could not be run (no server installed; no source data) |
+| D7 | Delivery-zone count unresolved: 57 distinct area strings in Q045, 41 in Q048 (incl. literal `nan`), 89 raw strings in an archived register, 17 intended zones — no single authoritative count | **UNRESOLVED** |
 
-### 10.4 Resolved (for completeness — see register D1–D12)
+### 10.5 Resolved (for completeness — register D1–D6, D8, D9)
 
-D1 orders total · D2 WhatsApp population chain · D3 WhatsApp share 18% vs 50% · D4
-Flutterwave source and insertion · D5 bank-transfer source · D6 customer-ID gaps · D7 core
-table count **15** (the archived verification table listed `core.products` twice) · D8
-analytics views **14** · D9 zone definitions · D10 archived register row counts (45 unique
-questions / 21 unique metrics) · D11 customer population 5,294 vs 7,032 · D12 order-item
-count 85,092 + 32,718 = 117,810.
+D1 WhatsApp share 18% vs 50% · D2 Flutterwave source records · D3 bank-transfer source
+records · D4 customer-ID gap populations · D5 core table count **15** (the archived
+verification table listed `core.products` twice) · D6 analytics views **14** · D8 archived
+register row counts (45 unique questions / 21 unique metrics) · D9 customer population
+5,294 vs 7,032. (D7, the zone-count item, is the one D-number classed UNRESOLVED — listed
+in 10.4.)
 
 **Deferred (not a limitation of the data):** dashboard image generation has **not started**
 and is out of scope for this stage.
@@ -905,13 +975,14 @@ corrected analysis (section 6.1):
   `fix_staging_tables2.sql`, `fix_weather_holidays.sql`). The scripting language used in
   those phases was an implementation aid, not a project dependency; the scripts are
   recoverable from the pre-cleanup commit (`4a42113`).
-  **Historical treatment of the five `.sql` fix-ups:** their content is preserved verbatim
-  in section 4.3 of this README because it records the runtime changes the `core` and
-  `staging` schemas received after the initial DDL — without it, `sql/database/` does not
-  describe the database that actually produced the results. They are **not** restored into
-  `sql/database/` because they are a one-off alignment (including a `DROP TABLE` of
-  `staging.pos_payments`), not a rerunnable migration; the README text plus Git history is
-  the historical location.
+  **Historical treatment of the five `.sql` fix-ups:** they record the runtime changes the
+  `core` and `staging` schemas received after the initial DDL — without them,
+  `sql/database/01`–`05` does not describe the database that actually produced the results.
+  They are therefore **preserved verbatim** in `sql/database/legacy-fixups/` (section 4.3),
+  in a clearly named subdirectory kept out of the executable setup sequence. They are not
+  merged into `01`–`05` because they are one-off corrections (including a `DROP TABLE` of
+  `staging.pos_payments`), not a rerunnable migration. They are historical records and must
+  not be executed automatically.
 - `dashboard/` (the `dashboard-handoff/` specification package and an empty `visuals/`
   placeholder — no images).
 - `images/` (two empty `.gitkeep` placeholders).
@@ -920,6 +991,19 @@ corrected analysis (section 6.1):
   known data-quality characteristics — summarised in sections 2, 4 and 6).
 
 The removed files remain available in Git history at commit `4a42113`.
+
+**Historical privacy exposure (disclosed, contained, not rewritten).** One removed file,
+`docs/privacy-scan-report.md`, was an automated scan output that quoted findings from the
+**unredacted** source files: it contained approximately **790 distinct Nigerian mobile
+numbers and 246 personal names** (for example from `identity_notes_*.txt` and customer
+registration exports). It is **not** in the current tree and **not** in the owner ZIP, but
+it **remains reachable through the Git history of commit `4a42113`** on the remote, which is
+currently a private repository. This is a genuine historical privacy exposure; the personal
+information is deliberately **not** reproduced anywhere in this README. History rewriting
+(which would require force-pushing and is destructive) has **not** been performed and is a
+separate, owner-approved task. Until that is done: keep the repository private and do not
+publish or share its history. **If the repository is ever to be made public, the history
+must first be rewritten or the repository re-initialised from a clean tree.**
 
 ---
 
