@@ -1,21 +1,4 @@
-﻿# Food Delivery Sales and Operations Analysis - GitIgnore
-
-# Dependencies
-node_modules/
-.kilo
-dist
-build
-out
-
-# Runtime / generated media
-output
-production_run
-test-output
-comfyui
-
-# Build artifacts
-ui/dist
-dist
+# Food Delivery Sales and Operations Analysis - GitIgnore
 
 # Environment and secrets
 .env
@@ -34,34 +17,6 @@ temp
 *.log
 *.pid
 
-# Model weights and checkpoints
-*.safetensors
-*.ckpt
-*.bin
-*.onnx
-*.pt
-*.pth
-
-# Generated images / video
-*.png
-*.jpg
-*.jpeg
-*.gif
-*.mp4
-*.mov
-*.avi
-*.wav
-*.mp3
-*.flac
-*.aac
-
-# Python artifacts
-__pycache__
-*.pyc
-*.pyo
-.venv
-venv
-
 # OS files
 .DS_Store
 Thumbs.db
@@ -70,14 +25,13 @@ Thumbs.db
 .vscode
 .idea
 
-# Tools / downloaded binaries
-tools/yt-dlp.exe
-ffmpeg.zip
-
-# Large data files
+# Large data files / database dumps
 database_backups/
 files.zip
 *.dump
 
-# Privacy mappings
+# Privacy mappings (never publish)
 .privacy_mappings/
+
+# Local raw / redacted / cleaned data layers (never published)
+data/
