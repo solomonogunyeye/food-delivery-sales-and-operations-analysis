@@ -520,8 +520,8 @@ post-integration rows, so the 67,614-order population, the ₦662,348,687 revenu
 57,321 completed count are **UNVERIFIED** from the repository's own evidence. The
 arithmetic is a consistency check, not proof of the underlying data.
 
-**Three internal inconsistencies in the phase-report figures remain** (the same report is
-not internally consistent):
+**Four internal inconsistencies in the phase-report figures remain** (the report is not
+internally consistent with itself):
 
 - The findings report's own **channel table** sums to 24,392 + 12,944 + 28,379 + 1,899 =
   67,614 orders, but its `completed` column sums to **62,102**, not 57,321 (its app
