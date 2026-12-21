@@ -118,8 +118,9 @@ quoted **raw findings from the unredacted source files — approximately 790 dis
 Nigerian mobile numbers and 246 personal names** (from `identity_notes_*.txt` and customer
 registration exports). It was a working privacy-audit output, not a publishable document.
 It is **not** in the current tree and **not** in the owner ZIP, but it **remains reachable
-through the Git history of commit `4a42113`** on the remote (currently a private
-repository). The personal information is deliberately not reproduced in this README.
+on GitHub**: it is present at the tip of the remote default branch `master`, which still
+points to commit `4a42113`, and therefore in the history of this branch too (the repository
+is currently private). The personal information is deliberately not reproduced in this README.
 History rewriting (force-push, destructive) has **not** been performed; it is a separate,
 owner-approved future task. Until then the repository must stay private and its history
 must not be shared or published; before any public release the history must be rewritten or
