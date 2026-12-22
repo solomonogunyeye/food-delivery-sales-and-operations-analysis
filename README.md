@@ -96,10 +96,260 @@ SQL was used for the majority of analytical work including data preparation, agg
 **Data → SQL Analysis → Python → Power BI → Business Insights**
 
 1. **Data:** Anonymised source exports across orders, order items, payments, refunds, deliveries, riders, kitchen, menu and campaign data.
-2. **SQL Analysis:** 48 SQL queries covering database creation, staging and core table population, analytics views and 21 business questions (Q001–Q007, Q042–Q050).
+2. **SQL Analysis:** 48 SQL queries covering database creation, staging and core table population, analytics views and 16 analytical queries (Q001–Q007, Q042–Q050). Each analytical query has a corresponding CSV export in `sql-query-answers/`, except Q021 whose source SQL file is missing.
 3. **Python:** WhatsApp order book parsing and data transformation (see `python/parse_whatsapp.py`).
 4. **Power BI:** Dashboard design and stakeholder reporting.
 5. **Business Insights:** Five stakeholder dashboards presenting verified findings.
+
+---
+
+## Analytical Decisions and Implementation
+
+This section documents the analytical decisions made during the project, why each was necessary, which SQL query implemented it, which CSV output contains the evidence, and what the output revealed.
+
+### A. Overall sales performance (Q001)
+
+**Problem:** Establish the baseline scale of the business — total orders, gross revenue, and reporting period boundaries.
+
+**Decision:** All orders from `core.orders` between January 2025 and June 2026 were included, regardless of fulfilment status. Gross revenue was defined as the sum of `total_ngn` (order total including delivery fees, service fees, and discounts).
+
+**SQL implementation:** `sql/02_sales_performance/Q001_total_gross_revenue.sql` — aggregates `SUM(total_ngn)` and `COUNT(*)` from `core.orders` filtered by the reporting period.
+
+**Output evidence:** `sql-query-answers/02_sales_performance/Q001_total_gross_revenue.csv`
+
+**Observed result:** 48,904 orders, ₦478,848,541 gross revenue, period 2025-01-01 to 2026-06-30.
+
+**Analytical significance:** This establishes the reporting baseline against which all monthly, channel, and channel-share figures are compared. Every other figure in this project reconciles to these two totals.
+
+**Limitation:** Includes all order statuses (completed, pending, cancelled, failed). Gross revenue is not the same as recognised or net revenue.
+
+---
+
+### B. Sales channel analysis (Q021)
+
+**Problem:** Determine which sales channels drive orders, revenue, and completion, and whether performance differs materially across channels.
+
+**Decision:** Orders were attributed to channels based on the `channel` column in `core.orders` (website, app, whatsapp, instagram). Channel completion rate was calculated independently per channel as completed orders ÷ total orders for that channel.
+
+**SQL implementation:** `sql/02_sales_performance/Q002_monthly_gross_revenue.sql` includes channel-level monthly aggregation. **Note:** No standalone SQL file exists for Q021 — the channel performance export `sql-query-answers/06_channel_analysis/Q021_channel_performance.csv` exists but its source SQL file is missing from the repository. This is a documented gap.
+
+**Output evidence:** `sql-query-answers/06_channel_analysis/Q021_channel_performance.csv`
+
+**Observed result:**
+
+| Channel | Orders | Completed | Gross revenue | Completion rate |
+|---|---:|---:|---:|---:|
+| Website | 28,379 | 25,800 | ₦278,534,591 | 90.91% |
+| App | 12,944 | 6,183 | ₦126,673,494 | 47.77% |
+| WhatsApp | 5,682 | 5,207 | ₦55,533,113 | 91.64% |
+| Instagram | 1,899 | 1,721 | ₦18,107,343 | 90.63% |
+| **Total** | **48,904** | **38,911** | **₦478,848,541** | **79.57%** |
+
+**Analytical significance:** Channel totals reconcile exactly to the overall baseline (48,904 orders, 38,911 completed, ₦478,848,541 revenue). The App's 47.77% completion rate is materially lower than all other channels (>90%), identifying a clear operational opportunity.
+
+**Limitation:** WhatsApp orders lack order references and are manually typed by support staff, so channel attribution for WhatsApp may be less reliable than for website/app.
+
+---
+
+### C. Order fulfilment (Q003, Q006)
+
+**Problem:** Classify orders by fulfilment outcome and track how completion performance changed over time.
+
+**Decision:** Orders were classified by `fulfillment_status` into completed, cancelled, failed, and pending. Completion rate was calculated as completed ÷ total orders per month. No orders were excluded from the denominator.
+
+**SQL implementation:**
+- `sql/02_sales_performance/Q003_monthly_order_volume.sql` — monthly counts by status and completion rate
+- `sql/02_sales_performance/Q006_fulfillment_rates.sql` — monthly cancellation, failure, and pending rates
+
+**Output evidence:**
+- `sql-query-answers/02_sales_performance/Q003_monthly_order_volume.csv`
+- `sql-query-answers/02_sales_performance/Q006_fulfillment_rates.csv`
+
+**Observed result:**
+
+| Outcome | Count | Share |
+|---|---:|---:|
+| Completed | 38,911 | 79.57% |
+| Pending | 5,784 | 11.83% |
+| Cancelled | 2,671 | 5.46% |
+| Failed | 1,538 | 3.14% |
+| **Total** | **48,904** | **100%** |
+
+Monthly completion stayed above 89% from January to October 2025, collapsed to 52.45% in November 2025, and recovered to the 69–73% range through June 2026.
+
+**Analytical significance:** The November 2025 completion collapse coincides with the platform migration period, suggesting data capture or fulfilment disruption during the migration.
+
+**Limitation:** Delivery dispatch/pickup/delivery timestamp columns are all NULL, so delivery duration and on-time performance cannot be computed.
+
+---
+
+### D. Revenue reconciliation (Q002, Q005, Q043)
+
+**Problem:** Understand what drove revenue growth — volume, average order value, or new fee components — and verify that revenue components reconcile to gross revenue.
+
+**Decision:** Revenue was decomposed into subtotal, delivery fees, service fees, and discounts using `Q005`. A separate growth decomposition (`Q043`) attempted to attribute revenue changes to volume effect, AOV effect, and their interaction using completed orders and baseline AOV.
+
+**SQL implementation:**
+- `sql/02_sales_performance/Q005_revenue_decomposition.sql` — monthly component breakdown
+- `sql/14_timeline_growth_investigation/Q043_growth_decomposition.sql` — growth attribution
+
+**Output evidence:**
+- `sql-query-answers/02_sales_performance/Q005_revenue_decomposition.csv`
+- `sql-query-answers/14_timeline_growth_investigation/Q043_growth_decomposition.csv`
+
+**Observed result:** Component shares reconcile — subtotal + delivery fees + service fees − discounts = gross revenue for every month. However, the Q043 growth decomposition **fails**: `volume_effect + aov_effect + interaction_effect ≠ total_change` in all 17 post-base months. For example, February 2025: `total_change = ₦2,697,620` but `decomposed_total = ₦2,435,739` — a residual of ₦261,881.
+
+**Root cause:** The Q043 decomposition calculates `total_change` as `gross_revenue − base_revenue` where `base_revenue` includes all revenue components (delivery fees, service fees, discounts), but the decomposition effects are computed using only `completed_orders × avg_order_value` (subtotal-equivalent). Fees, discounts, and the mix of order statuses are not represented in the decomposition.
+
+**Analytical significance:** Volume (order growth) is the dominant driver of revenue change, but the decomposition cannot fully reconcile to gross revenue because it omits fee and discount components.
+
+**Limitation:** The decomposition residual (₦84,508,571 cumulative, 17.6% of gross revenue) cannot be attributed to any single component. This is an unresolved analytical limitation.
+
+---
+
+### E. Delivery and service fees (Q002, Q046, Q048)
+
+**Problem:** Measure how delivery fees and service fees changed over time and what proportion of gross revenue they represent.
+
+**Decision:** Delivery-fee share was calculated as `SUM(delivery_fee_ngn) ÷ SUM(total_ngn) × 100`. Service fees were introduced in December 2025 and tracked separately.
+
+**SQL implementation:**
+- `sql/14_timeline_growth_investigation/Q046_service_fee_impact.sql` — service fee revenue by month
+- `sql/14_timeline_growth_investigation/Q048_delivery_fee_impact.sql` — delivery fee share by month
+
+**Output evidence:**
+- `sql-query-answers/14_timeline_growth_investigation/Q046_service_fee_monthly.csv`
+- `sql-query-answers/14_timeline_growth_investigation/Q048_delivery_fee_monthly.csv`
+
+**Observed result:**
+
+| Metric | January 2026 | June 2026 |
+|---|---|---:|
+| Average delivery fee | ₦1,353.98 | ₦1,730.92 |
+| Delivery-fee share of gross revenue | 10.31% | 13.34% |
+
+Service fees: ₦491,100 (Dec 2025) → ₦891,150 (May 2026 peak) → ₦690,520 (Jun 2026). Seven-month total (Dec 2025 – Jun 2026): ₦4,695,120.
+
+**Analytical significance:** Delivery fees grew from 10.31% to 13.34% of gross revenue, indicating a shifting cost structure. Service fees became a meaningful revenue component (~1.8% of revenue) after introduction.
+
+**Limitation:** Delivery fees and service fees are revenue components, not profit. No profitability or margin claims can be made.
+
+---
+
+### F. Delivery zones (Q045)
+
+**Problem:** Determine how many distinct delivery areas the business serves and whether zone coverage expanded over time.
+
+**Decision:** Delivery zones were identified from the `delivery_area_norm` column in `core.orders`. Because this is free text captured at checkout, the same area appears under multiple spellings (e.g., "ui", "u.i", "uni ibadan", "university of ibadan"). Zone counts therefore depend on normalisation.
+
+**SQL implementation:** `sql/14_timeline_growth_investigation/Q045_kitchen_opening_impact.sql`
+
+**Output evidence:** `sql-query-answers/14_timeline_growth_investigation/Q045_zone_coverage.csv`
+
+**Observed result:** The zone coverage export contains 114 zone-period rows across pre- and post-kitchen-2 periods. Distinct `delivery_area_norm` strings vary by query context — previously reported figures of 57, 41, and 89 reflect different query populations, filtering, and NULL handling, not a single authoritative count.
+
+**Analytical significance:** Zone normalisation is needed before a definitive zone count can be established. Multiple spellings for the same geographic area inflate raw distinct counts.
+
+**Limitation:** The discrepancy between 57, 41, and 89 reported zone counts remains unresolved. No single authoritative zone count can be published without reconciling normalisation, filtering, and NULL handling across queries.
+
+---
+
+### G. Migration-period analysis (Q047)
+
+**Problem:** Assess how the November 2025 order-platform migration affected data capture and reporting comparability.
+
+**Decision:** Orders were split into pre-migration and post-migration periods using the `is_post_migration` column. The migration changed order-ID format (`ORD-000000` → `ORD-YYYY-000000`), status vocabulary (lower case → upper case), and added new columns (`kitchen_id`, `service_fee`).
+
+**SQL implementation:** `sql/14_timeline_growth_investigation/Q047_migration_impact.sql`
+
+**Output evidence:**
+- `sql-query-answers/14_timeline_growth_investigation/Q047_pre_post_migration.csv`
+- `sql-query-answers/14_timeline_growth_investigation/Q047_monthly_migration.csv`
+
+**Observed result:**
+
+| Period | Orders | Completed | Completion rate | Revenue | Active zones |
+|---|---:|---:|---:|---:|---:|
+| Pre-migration (Oct 2025) | 3,153 | 2,852 | ~90.5% | ₦29,426,592 | 41 |
+| Post-migration (Oct–Dec 2025) | 4,161 | 2,754 | ~66.2% | ₦39,012,276 | 57 |
+
+Monthly detail shows November 2025 post-migration: 638 orders, 123 completed (19.3% completion rate) — a dramatic drop from pre-migration levels.
+
+**Analytical significance:** The migration period coincides with both increased order volume and sharply reduced completion. However, the change in completion rate may reflect data capture changes (new status vocabulary) rather than purely operational deterioration. Causation cannot be established from the data alone.
+
+**Limitation:** The migration changed both the data schema and the operational context simultaneously, so the observed completion decline cannot be attributed to either factor in isolation.
+
+---
+
+### H. WhatsApp orders (Q049)
+
+**Problem:** Assess the impact of manually-typed WhatsApp orders on channel analysis and growth conclusions.
+
+**Decision:** WhatsApp orders were parsed from `staging.whatsapp_orders_raw` (free-text CSV with date, time, customer, phone, items, amount, delivery, paid?, area, rider, remark columns). Items are pipe-separated (`SKU:qty`). The `parse_whatsapp.py` script handles amount/date parsing and item extraction.
+
+**SQL implementation:** `sql/14_timeline_growth_investigation/Q049_whatsapp_gap_impact.sql` — queries `staging.whatsapp_orders_raw` and compares against `core.orders` WhatsApp channel rows.
+
+**Output evidence:**
+- `sql-query-answers/14_timeline_growth_investigation/Q049_core_whatsapp.csv` — contains monthly core WhatsApp orders
+- `sql-query-answers/14_timeline_growth_investigation/Q049_whatsapp_raw.csv` — **empty** (header only)
+- `sql-query-answers/14_timeline_growth_investigation/Q049_whatsapp_raw_monthly.csv` — **empty** (header only)
+
+**Observed result:** Core WhatsApp channel orders exist in `core.orders` (5,682 orders, ₦55,533,113 revenue per Q021). The raw WhatsApp export (`staging.whatsapp_orders_raw`) produces empty outputs — the raw data could not be queried successfully, or the export contains no parseable records for the reporting period.
+
+**Analytical significance:** WhatsApp is a real channel with verified core-table data (5,682 orders, 91.64% completion). However, the raw WhatsApp export gap means item-level WhatsApp data cannot be independently verified from retained exports.
+
+**Limitation:** Q049 raw WhatsApp exports are empty. WhatsApp item linkage is incomplete. The Python parser (`python/parse_whatsapp.py`) exists to process raw WhatsApp files but requires source data files that are not in the repository.
+
+---
+
+### I. Payment reconciliation
+
+**Problem:** Reconcile payment records across Flutterwave, bank transfers, and core order payments.
+
+**Observed result:** Earlier project work identified:
+- Flutterwave payment records exist but some remain unmatched to orders
+- Bank-transfer records exist but some remain unclassified
+- Promotion redemptions were matched in staging but are not represented in core tables
+- Payment count discrepancies exist between sources
+
+**Analytical significance:** Payment reconciliation gaps mean that not all payment activity can be traced to individual orders. This affects revenue verification at the payment level.
+
+**Limitation:** Unmatched payments and unclassified transfers do not prove payments did not occur — they are reconciliation exceptions requiring further investigation. No payment-level verification figures are published in this README.
+
+---
+
+### J. Query-specific notes
+
+**Q021:** Channel performance CSV exists (`Q021_channel_performance.csv`) but no corresponding `.sql` file in `sql/`. This is a documented gap — the analysis was performed but the source query is not retained.
+
+**Q049:** Raw WhatsApp exports are empty (header-only CSV files). Core WhatsApp data exists and is verified via Q021.
+
+**Q050:** Statistical change point detection (CUSUM, rolling averages). The file header is mislabeled as "Q049" — this is a documentation issue, not an analytical one.
+
+**Q043:** Growth decomposition fails in all 17 post-base months (documented in section D above).
+
+---
+
+### Summary of verified figures
+
+| Metric | Value | Source query | Source output |
+|---|---|---|---|
+| Total orders | 48,904 | Q001 | `Q001_total_gross_revenue.csv` |
+| Gross revenue | ₦478,848,541 | Q001 | `Q001_total_gross_revenue.csv` |
+| Completed orders | 38,911 | Q002/Q003 | `Q003_monthly_order_volume.csv` |
+| Completion rate | 79.57% | Q003 | `Q003_monthly_order_volume.csv` |
+| Orders not completed | 9,993 | Q003 | `Q003_monthly_order_volume.csv` |
+| Website orders | 28,379 | Q021 | `Q021_channel_performance.csv` |
+| App orders | 12,944 | Q021 | `Q021_channel_performance.csv` |
+| WhatsApp orders | 5,682 | Q021 | `Q021_channel_performance.csv` |
+| Instagram orders | 1,899 | Q021 | `Q021_channel_performance.csv` |
+| Delivery-fee share (Jan 2026) | 10.31% | Q048 | `Q048_delivery_fee_monthly.csv` |
+| Delivery-fee share (Jun 2026) | 13.34% | Q048 | `Q048_delivery_fee_monthly.csv` |
+| Service-fee total (Dec–Jun 2026) | ₦4,695,120 | Q046 | `Q046_service_fee_monthly.csv` |
+
+All channel totals reconcile exactly to the overall baseline: 28,379 + 12,944 + 5,682 + 1,899 = 48,904 orders; 25,800 + 6,183 + 5,207 + 1,721 = 38,911 completed; ₦278,534,591 + ₦126,673,494 + ₦55,533,113 + ₦18,107,343 = ₦478,848,541 revenue.
+
+**Unpublished figures:** The larger post-integration population (67,614 orders, ₦662,348,687 revenue, 57,321 completed orders) reported in earlier phase documents is not reproducible from retained CSV exports and is not published as verified.
 
 ---
 
@@ -225,6 +475,7 @@ Commercial signals relating to delivery fees and service fees.
 - **Completion:** Overall completion is 79.57%. Completion stayed above 89% from January to October 2025, collapsed to 52.45% in November 2025, and recovered to the 69–73% range through June 2026.
 - **Delivery fees:** Average delivery fee increased ~28% from January to June 2026, and delivery fees grew from 10.31% to 13.34% of gross revenue.
 - **Service fees:** Introduced December 2025, service fees totalled ₦4.70m over seven months, peaking at ₦891,150 in May 2026.
+- **Revenue decomposition:** Volume growth is the dominant revenue driver, but the Q043 decomposition cannot fully reconcile to gross revenue (₦84,508,571 residual, 17.6% of gross) because fee and discount components are excluded.
 
 ---
 
@@ -235,6 +486,7 @@ Commercial signals relating to delivery fees and service fees.
 - Completion performance was stable and strong through October 2025, then deteriorated sharply during the migration period (November 2025). Fulfilment operations should be reviewed around platform changes.
 - Rising delivery fees and delivery-fee share suggest a shifting cost structure that may affect order economics; this should be monitored alongside order volume.
 - Service fees have become a meaningful revenue component since December 2025 and should be tracked as a separate line item.
+- Causation cannot be established for the November 2025 completion decline — the migration changed both data schema and operational context simultaneously.
 
 ---
 
@@ -249,7 +501,7 @@ The project applies a disciplined approach to data handling and reporting. Every
 - **Date and category validation:** Monthly series verified across all 18 months (January 2025 – June 2026); channel categories confirmed as website, app, WhatsApp and Instagram.
 - **SQL calculation checks:** Baseline totals independently recalculated by summing Q002 monthly exports and Q021 channel exports — both agree exactly on 48,904 orders, 38,911 completed orders and ₦478,848,541 gross revenue.
 - **Channel and overall reconciliation:** Channel orders (28,379 + 12,944 + 5,682 + 1,899 = 48,904), completed orders (25,800 + 6,183 + 5,207 + 1,721 = 38,911) and channel revenue (₦278,534,591 + ₦126,673,494 + ₦55,533,113 + ₦18,107,343 = ₦478,848,541) all reconcile to the baseline.
-- **Dashboard-to-source verification:** Dashboard KPIs match the verified baseline figures above. Delivery-fee shares (10.31% → 13.34%) and service-fee totals (₦4,695,120) verified against Q002 monthly exports.
+- **Dashboard-to-source verification:** Dashboard KPIs match the verified baseline figures above. Delivery-fee shares (10.31% → 13.34%) and service-fee totals (₦4,695,120) verified against Q046/Q048 monthly exports.
 
 **Distinction:** Figures published here are verified against retained CSV exports. Independent Python recalculation was not performed for all metrics; where Python and SQL both address the same measure, results were cross-checked rather than independently recalculated.
 
@@ -257,6 +509,8 @@ The project applies a disciplined approach to data handling and reporting. Every
 - Revenue decomposition components do not fully reconcile to gross revenue (residual of ₦84,508,571, 17.6% of gross).
 - Delivery timestamps are all NULL; delivery duration and on-time performance cannot be computed.
 - WhatsApp item linkage is incomplete; promotion redemptions are not in core tables.
+- Q021 source SQL file is missing; Q049 raw WhatsApp exports are empty; Q050 header is mislabeled as Q049.
+- Delivery-zone count discrepancy (57 vs 41 vs 89) remains unresolved due to normalisation, filtering, and NULL handling differences.
 - The larger post-integration population (67,614 orders, ₦662,348,687, 57,321 completed) reported in earlier phase documents is not reproducible from retained CSV exports and is not published as verified.
 
 Unresolved analytical limitations are documented rather than concealed, and no unsupported causal claims are made.
@@ -298,9 +552,6 @@ food-delivery-sales-and-operations-analysis/
 │   ├── 04_order_fulfilment_and_operational_performance.png
 │   └── 05_commercial_performance_and_business_opportunities.png
 │
-├── data/
-│   └── csv/                          # Retained analytical CSV exports (34 files)
-│
 ├── docs/
 │   └── Data-Dictionary.md            # Field-level data definitions
 │
@@ -308,8 +559,8 @@ food-delivery-sales-and-operations-analysis/
 │   └── parse_whatsapp.py             # WhatsApp order book parser (sanitised)
 │
 ├── sql/
-│   ├── 02_sales_performance/         # Q001–Q007
-│   ├── 14_timeline_growth_investigation/  # Q042–Q050
+│   ├── 02_sales_performance/         # Q001–Q007 (7 analytical queries)
+│   ├── 14_timeline_growth_investigation/  # Q042–Q050 (9 analytical queries)
 │   ├── database/                     # DDL (01–05) + legacy fix-ups
 │   └── ingestion/                    # Population scripts (01–22)
 │
@@ -330,6 +581,7 @@ food-delivery-sales-and-operations-analysis/
 1. Review `sql/database/01_create_database.sql` through `05_create_constraints_indexes.sql` for schema definitions.
 2. Review `sql/ingestion/01_populate_core_tables.sql` through `22_populate_remaining_final.sql` for population logic.
 3. Open any `sql/*/*.sql` file alongside its matching `sql-query-answers/*/*.csv` to see the query definition and its result.
+4. Note that Q021 has no corresponding `.sql` file — this is a documented gap.
 
 **To run the WhatsApp parser:**
 1. Place WhatsApp order book CSV files in `data/raw/whatsapp_orders/`.
