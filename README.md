@@ -76,6 +76,19 @@ The dataset has been altered and anonymised for analytical demonstration. It doe
 
 SQL was used for the majority of analytical work including data preparation, aggregation, business analysis and KPI calculation. Python supported data parsing and transformation tasks. Power BI was used for dashboard design and reporting.
 
+### Technologies
+
+![SQL](https://img.shields.io/badge/SQL-63%25-4479A1?style=for-the-badge&logo=postgresql&logoColor=white)
+![Python](https://img.shields.io/badge/Python-37%25-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Microsoft Power BI](https://img.shields.io/badge/Power%20BI-F2C811?style=for-the-badge&logo=powerbi&logoColor=black)
+
+### Tools and Platforms
+
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
+![Git](https://img.shields.io/badge/Git-F05032?style=for-the-badge&logo=git&logoColor=white)
+![GitHub](https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white)
+![Power BI](https://img.shields.io/badge/Power%20BI-F2C811?style=for-the-badge&logo=powerbi&logoColor=black)
+
 ---
 
 ## Analytical workflow
@@ -252,17 +265,18 @@ Unresolved analytical limitations are documented rather than concealed, and no u
 
 ## Skills demonstrated
 
-- SQL querying and analysis
-- Data cleaning and preparation
-- Data validation and reconciliation
-- Business intelligence and KPI development
-- Python data parsing and transformation
-- Sales performance analysis
-- Operational analytics
-- Data visualisation and dashboard design
-- Power BI reporting
-- Business storytelling
-- Analytical documentation
+### Analytical Skills
+
+![Data Cleaning](https://img.shields.io/badge/Data%20Cleaning-4479A1?style=for-the-badge)
+![Data Validation](https://img.shields.io/badge/Data%20Validation-4479A1?style=for-the-badge)
+![Exploratory Data Analysis](https://img.shields.io/badge/Exploratory%20Data%20Analysis-4479A1?style=for-the-badge)
+![SQL Analytics](https://img.shields.io/badge/SQL%20Analytics-4479A1?style=for-the-badge)
+![Data Reconciliation](https://img.shields.io/badge/Data%20Reconciliation-4479A1?style=for-the-badge)
+![Business Intelligence](https://img.shields.io/badge/Business%20Intelligence-4479A1?style=for-the-badge)
+![Data Visualisation](https://img.shields.io/badge/Data%20Visualisation-4479A1?style=for-the-badge)
+![Operational Performance Analysis](https://img.shields.io/badge/Operational%20Performance%20Analysis-4479A1?style=for-the-badge)
+![Revenue Analysis](https://img.shields.io/badge/Revenue%20Analysis-4479A1?style=for-the-badge)
+![Business Reporting](https://img.shields.io/badge/Business%20Reporting-4479A1?style=for-the-badge)
 
 ---
 
